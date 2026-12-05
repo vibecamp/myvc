@@ -66,12 +66,12 @@ jobs:
         run: timeout 15m sh -c 'until ssh ssh.vibe.camp cloud-init status --wait; do sleep 15; done'
 
       - name: "Migrate"
-        run: docker compose -f deploy/docker-compose.yml run --rm app ./node_modules/.bin/drizzle-kit migrate
+        run: docker compose -f app/compose.yaml run --rm app ./node_modules/.bin/drizzle-kit migrate
         env:
           DOCKER_HOST: "ssh://ssh.vibe.camp"
 
       - name: "Deploy"
-        run: docker compose -f deploy/docker-compose.yml up -d --wait
+        run: docker compose -f app/compose.yaml up -d --wait
         env:
           DOCKER_HOST: "ssh://ssh.vibe.camp"
 
