@@ -43,7 +43,7 @@
         "@types/three": "0.186.0",
         "drizzle-kit": "0.31.10",
         "sass": "1.104.0",
-        "typescript": "5.9.3",
+        "typescript": "7.0.2",
         "vitest": "4.1.11"
     }
 }
