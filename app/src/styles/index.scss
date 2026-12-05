@@ -1,3 +1,4 @@
+@use './theme';
 @use './roboto';
 @use './icons';
 @use '../components/core/Button';
@@ -9,6 +10,8 @@
 @use '../components/core/Input';
 @use '../components/core/LoadingDots';
 @use '../components/core/Modal';
+@use '../components/core/Popover';
+@use '../components/core/Tooltip';
 @use '../components/core/RadioGroup';
 @use '../components/core/RowSelect';
 @use '../components/core/Stripes';
@@ -17,6 +20,7 @@
 @use '../components/Events';
 @use '../components/Map';
 @use '../components/Locations';
+@use '../components/People';
 
 *,
 ::before,
@@ -36,14 +40,15 @@ html {
     --color-secondary: rgba(0, 0, 0, 0.2);
     --color-tertiary: rgba(0, 0, 0, 0.62);
     --color-danger: #d1242f;
-    --color-danger-soft: rgba(209, 36, 47, 0.1);
+    // soft tints and the focus ring are mixed from their base colors, so they follow any change to them
+    --color-danger-soft: color-mix(in srgb, var(--color-danger) 10%, transparent);
 
     --color-accent-1: rgb(79, 176, 229);
     --color-accent-1-strong: rgb(38, 141, 199);
-    --color-accent-1-soft: rgba(79, 176, 229, 0.16);
+    --color-accent-1-soft: color-mix(in srgb, var(--color-accent-1) 16%, transparent);
     --color-accent-2: rgb(255, 0, 174);
     --color-accent-3: rgb(255, 89, 0);
-    --color-accent-3-soft: rgba(255, 89, 0, 0.12);
+    --color-accent-3-soft: color-mix(in srgb, var(--color-accent-3) 12%, transparent);
     --color-on-accent: rgba(255, 255, 255, 0.96);
 
     --color-background-1: white;
@@ -54,7 +59,8 @@ html {
 
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.08);
     --shadow-2: 0 6px 18px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
-    --focus-ring: 0 0 0 3px rgba(79, 176, 229, 0.4);
+    --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent-1) 40%, transparent);
+    --color-scrim: rgba(0, 0, 0, 0.45);
 
     --radius-s: 8px;
     --radius-m: 12px;
@@ -82,16 +88,16 @@ html {
     background: var(--color-background-1);
     color-scheme: light;
 
-    @media (prefers-color-scheme: dark) {
+    @include theme.dark-root {
         --color-primary: rgba(255, 255, 255, 0.88);
         --color-secondary: rgba(255, 255, 255, 0.22);
         --color-tertiary: rgba(255, 255, 255, 0.64);
         --color-danger: #ff6b6b;
-        --color-danger-soft: rgba(255, 107, 107, 0.14);
+        --color-danger-soft: color-mix(in srgb, var(--color-danger) 14%, transparent);
 
         --color-accent-1-strong: rgb(120, 196, 238);
-        --color-accent-1-soft: rgba(79, 176, 229, 0.22);
-        --color-accent-3-soft: rgba(255, 89, 0, 0.2);
+        --color-accent-1-soft: color-mix(in srgb, var(--color-accent-1) 22%, transparent);
+        --color-accent-3-soft: color-mix(in srgb, var(--color-accent-3) 20%, transparent);
         --color-on-accent: rgba(0, 0, 0, 0.88);
 
         --color-background-1: #1d1d20;
@@ -205,12 +211,18 @@ iframe {
 }
 
 .stack {
+    --gap: var(--space-4);
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--gap);
 
     &.tight {
-        gap: var(--space-2);
+        --gap: var(--space-2);
+    }
+
+    // an empty error message would otherwise leave a doubled gap
+    > .error-message:not(.visible) {
+        margin-top: calc(-1 * var(--gap));
     }
 }
 

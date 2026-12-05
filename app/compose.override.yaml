@@ -14,14 +14,37 @@ services:
       interval: 5s
       retries: 10
 
+  # stands in for the Spaces bucket; it accepts any credentials and serves everything publicly
+  s3:
+    image: adobe/s3mock:5.2
+    ports:
+      - "127.0.0.1:${S3_PORT:-9090}:9090"
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: vibecamp-dev-myvc
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /home/cnb/data
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    volumes:
+      # mounted inside the image's own home, so the volume belongs to its non-root user
+      - s3data:/home/cnb
+
   app:
-    build: .
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_IMAGE_BASE_URL: http://localhost:${S3_PORT:-9090}/vibecamp-dev-myvc
     restart: "no"
     depends_on:
       db:
         condition: service_healthy
+      s3:
+        condition: service_started
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/vibecamp
+      SPACES_ENDPOINT: http://s3:9090
+      SPACES_BUCKET: vibecamp-dev-myvc
+      SPACES_ACCESS_KEY_ID: local
+      SPACES_SECRET_ACCESS_KEY: local
 
 volumes:
   pgdata: {}
+  s3data: {}

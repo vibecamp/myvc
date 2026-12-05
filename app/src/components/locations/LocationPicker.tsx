@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { LocationJson } from '@/contract/route-types'
 import { t } from '@/copy/t'
 import { useStore } from '@/hooks/useStore'
@@ -24,6 +24,18 @@ export default function LocationPicker({
 }: Props) {
     const store = useStore()
     const [query, setQuery] = useState('')
+    const list = useRef<HTMLDivElement>(null)
+    const revealed = useRef(false)
+    // an existing event's location can be far down the list, so open with it in view
+    useLayoutEffect(() => {
+        const container = list.current
+        const chosen = container?.querySelector('input:checked')?.closest('label')
+        if (revealed.current || !container || !chosen) return
+        revealed.current = true
+        const box = container.getBoundingClientRect()
+        const row = chosen.getBoundingClientRect()
+        container.scrollTop += row.top - box.top - (box.height - row.height) / 2
+    })
     const categories = store.locationCategories ?? []
     const options = (store.locations ?? [])
         .filter((l) => selectable(l) || l.location_id === currentId)
@@ -59,7 +71,7 @@ export default function LocationPicker({
                 onChange={setQuery}
                 disabled={disabled}
             />
-            <div className='location-options'>
+            <div ref={list} className='location-options'>
                 {groups.map((g) => (
                     <RadioGroup
                         key={g.key}

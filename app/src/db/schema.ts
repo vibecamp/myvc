@@ -582,6 +582,63 @@ export const legacy_event_location = pgTable("legacy_event_location", {
 		}).onDelete("cascade"),
 ]);
 
+export const achievement = pgTable("achievement", {
+	achievement_id: text().primaryKey().notNull(),
+	description: text().notNull(),
+	image_id: uuid().notNull(),
+	cutout_image_id: uuid().notNull(),
+	sort_order: integer().notNull(),
+	festival_id: uuid(),
+	everyone: boolean().default(false).notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	foreignKey({
+			columns: [table.image_id],
+			foreignColumns: [image.image_id],
+			name: "achievement_image_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.cutout_image_id],
+			foreignColumns: [image.image_id],
+			name: "achievement_cutout_image_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.festival_id],
+			foreignColumns: [festival.festival_id],
+			name: "achievement_festival_id_fkey"
+		}),
+	unique("achievement_sort_order_key").on(table.sort_order),
+	unique("achievement_festival_id_key").on(table.festival_id),
+	check("achievement_achievement_id_check", sql`achievement_id ~ '^[a-z0-9_]+$'::text`),
+	check("achievement_description_check", sql`btrim(description) <> ''::text`),
+]);
+
+export const profile = pgTable("profile", {
+	account_id: uuid().primaryKey().notNull(),
+	visibility: text().default('public').notNull(),
+	bio: text(),
+	highlighted_achievement_id: text(),
+	photo_image_id: uuid(),
+	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	foreignKey({
+			columns: [table.account_id],
+			foreignColumns: [account.account_id],
+			name: "profile_account_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.highlighted_achievement_id],
+			foreignColumns: [achievement.achievement_id],
+			name: "profile_highlighted_achievement_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.photo_image_id],
+			foreignColumns: [image.image_id],
+			name: "profile_photo_image_id_fkey"
+		}),
+	check("profile_visibility_check", sql`visibility = ANY (ARRAY['private'::text, 'ticket_holders'::text, 'public'::text])`),
+	check("profile_bio_check", sql`(bio IS NULL) OR (btrim(bio) <> ''::text)`),
+]);
+
 export const purchase_type_addon = pgTable("purchase_type_addon", {
 	ticket_type_id: text().notNull(),
 	addon_type_id: text().notNull(),
@@ -668,6 +725,24 @@ export const location_image = pgTable("location_image", {
 		}),
 	primaryKey({ columns: [table.location_id, table.image_id], name: "location_image_pkey"}),
 	unique("location_image_sort_order_key").on(table.location_id, table.sort_order),
+]);
+
+export const account_achievement = pgTable("account_achievement", {
+	account_id: uuid().notNull(),
+	achievement_id: text().notNull(),
+	granted_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	foreignKey({
+			columns: [table.account_id],
+			foreignColumns: [account.account_id],
+			name: "account_achievement_account_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.achievement_id],
+			foreignColumns: [achievement.achievement_id],
+			name: "account_achievement_achievement_id_fkey"
+		}),
+	primaryKey({ columns: [table.account_id, table.achievement_id], name: "account_achievement_pkey"}),
 ]);
 export const purchase_sorted = pgView("purchase sorted", {	purchased_on: timestamp({ withTimezone: true, mode: 'string' }),
 	purchase_type_id: text(),

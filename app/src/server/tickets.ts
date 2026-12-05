@@ -1,9 +1,7 @@
 import { and, eq, gte, isNull, sql } from 'drizzle-orm'
-import { z } from 'zod'
 import { db } from '@/db'
 import * as s from '@/db/schema'
 import { env } from '@/env'
-import { invariant } from '@/lib/cart'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -82,53 +80,3 @@ export async function ownedTickets(accountId: string) {
     }))
 }
 export type OwnedTicket = Awaited<ReturnType<typeof ownedTickets>>[number]
-
-export async function saveProfile(accountId: string, input: unknown) {
-    const body = z
-        .object({
-            name: z.string().trim().min(1),
-            age_range: z.string().min(1),
-            phone_number: z
-                .string()
-                .regex(/^ ?\(? ?[0-9]{3} ?\)? ?[0-9]{3} ?-? ?[0-9]{4} ?$/)
-                .or(z.literal(''))
-                .nullable(),
-            twitter_handle: z
-                .string()
-                .refine((v) => !v.startsWith('@'))
-                .nullable(),
-            discord_handle: z.string().nullable(),
-        })
-        .safeParse(input)
-    invariant(body.success)
-    const age = (
-        await db.select().from(s.age_range).where(eq(s.age_range.age_range, body.data.age_range))
-    )[0]
-    invariant(age)
-    await db.transaction(async (tx) => {
-        await tx.select().from(s.account).where(eq(s.account.account_id, accountId)).for('update')
-        const existing = (
-            await tx
-                .select()
-                .from(s.attendee)
-                .where(
-                    and(
-                        eq(s.attendee.associated_account_id, accountId),
-                        eq(s.attendee.is_primary_for_account, true),
-                    ),
-                )
-        )[0]
-        if (existing)
-            await tx
-                .update(s.attendee)
-                .set(body.data)
-                .where(eq(s.attendee.attendee_id, existing.attendee_id))
-        else
-            await tx.insert(s.attendee).values({
-                ...body.data,
-                associated_account_id: accountId,
-                is_primary_for_account: true,
-            })
-    })
-    return null
-}

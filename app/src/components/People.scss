@@ -1,0 +1,504 @@
+.avatar {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 64px;
+    height: 64px;
+
+    &.large {
+        width: 96px;
+        height: 96px;
+    }
+}
+
+.avatar-circle {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: hsl(var(--avatar-hue) 42% 42%);
+    color: #fff;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1;
+    // center the capitals themselves rather than the font's line box, which each browser places a little differently
+    text-box: trim-both cap alphabetic;
+    user-select: none;
+
+    .large > & {
+        font-size: 34px;
+    }
+}
+
+.avatar-circle {
+    position: relative;
+    overflow: hidden;
+
+    &:is(button) {
+        appearance: none;
+        padding: 0;
+        border: none;
+        font-family: inherit;
+        cursor: pointer;
+        transition: filter var(--motion-s) var(--motion-ease);
+
+        &:hover {
+            filter: brightness(0.9);
+        }
+    }
+}
+
+.avatar-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar.has-achievement .avatar-circle {
+    mask-image: var(--cutout);
+    mask-size: 100% 100%;
+}
+
+.avatar.has-add .avatar-circle {
+    // a gradient rather than an SVG, which Firefox loads a frame late and hides the circle meanwhile
+    mask-image: radial-gradient(21% 21% at 80% 80%, transparent calc(100% - 0.5px), #000 100%);
+}
+
+// the badge waits for its cutout so neither shows without the other
+.avatar:not(.has-achievement) img.avatar-achievement {
+    visibility: hidden;
+}
+
+.avatar-achievement {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 40%;
+    height: 40%;
+    object-fit: contain;
+}
+
+.people-page {
+    gap: var(--space-3);
+}
+
+.person-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border-radius: var(--radius-m);
+    border: var(--controls-border);
+    background: var(--color-background-1);
+    color: inherit;
+    text-decoration: none;
+    transition: transform 120ms var(--motion-ease);
+
+    &:active {
+        transform: scale(0.985);
+    }
+
+    &.self {
+        border-color: var(--color-accent-1);
+    }
+}
+
+.person-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.person-name {
+    font-weight: 500;
+}
+
+// just the first line, cut off at the card's edge rather than wrapped
+.person-bio {
+    color: var(--color-tertiary);
+    font-size: 14px;
+    white-space: pre;
+    overflow: hidden;
+}
+
+.person-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.person-heading {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+
+    h1 {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 500;
+        line-height: 1.15;
+    }
+}
+
+
+.achievements {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.achievement {
+    display: block;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+
+    img {
+        display: block;
+        width: 56px;
+        height: 56px;
+        object-fit: contain;
+    }
+}
+
+
+.gift-people {
+    max-height: 50vh;
+    overflow-y: auto;
+
+    // a scrolling flex column squeezes its rows to fit unless they're told not to
+    > .list-row {
+        flex-shrink: 0;
+    }
+}
+
+// pinned near the top, so the search field stays put while results filter
+.sheet:has(.gift-people) {
+    margin-top: 10dvh;
+}
+
+.gift-confirm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.gift-warning {
+    color: var(--color-danger);
+    font-weight: 500;
+}
+
+.gift-summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+
+    > .title {
+        font-weight: 500;
+    }
+}
+
+.editable {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+
+    > :first-child {
+        min-width: 0;
+    }
+}
+
+.avatar-corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 40%;
+    height: 40%;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+
+    .avatar-achievement {
+        position: static;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+.avatar-corner .avatar-add {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 90%;
+    height: 90%;
+    margin: 5%;
+    border: 2px dotted var(--color-tertiary);
+    border-radius: 50%;
+    color: var(--color-tertiary);
+
+    .icon {
+        font-size: 20px;
+    }
+}
+
+.avatar-corner:hover .avatar-add {
+    border-color: var(--color-accent-1-strong);
+    color: var(--color-accent-1-strong);
+}
+
+.unset {
+    color: var(--color-tertiary);
+    font-style: italic;
+    font-weight: 400;
+}
+
+.inline-field {
+    min-width: 0;
+}
+
+.inline-display {
+    display: inline;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    white-space: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--color-background-3);
+        box-shadow: 0 0 0 3px var(--color-background-3);
+    }
+}
+
+// the input takes the text's exact place; the ring is drawn outside it so nothing moves
+.inline-input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    border: none;
+    border-radius: 4px;
+    background: none;
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+    line-height: inherit;
+    white-space: inherit;
+    resize: none;
+    overflow: hidden;
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
+.person-twitter .inline-display {
+    color: var(--color-accent-1-strong);
+}
+
+.person-header > .popover-anchor {
+    flex: 0 0 auto;
+}
+
+// the bio fills the row, so anywhere across it starts editing
+pre.inline-field .inline-display {
+    display: block;
+    width: 100%;
+}
+
+// sized to its tiles, so the space around the edges is the same on every side
+.popover:has(> .achievement-picker) {
+    min-width: 0;
+    padding: var(--space-2);
+}
+
+.achievement-picker {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), 60px);
+    gap: var(--space-1);
+}
+
+.achievement-choice {
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    padding: 2px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: none;
+    cursor: pointer;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    &:hover {
+        background: var(--color-background-3);
+    }
+
+    // the N/A tile is the same rounded square that marks a choice, rather than a box inside it
+    &.none {
+        border-color: var(--color-secondary);
+        color: var(--color-tertiary);
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    &.chosen {
+        border-color: var(--color-accent-1);
+    }
+}
+
+.picker-heading {
+    margin: 0 0 var(--space-2);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.private-banner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1.5px solid var(--color-danger);
+    border-radius: var(--radius-m);
+    background: var(--color-danger-soft);
+    color: var(--color-primary);
+
+    p {
+        margin: 0;
+        font-weight: 500;
+    }
+}
+
+.private-banner-actions {
+    display: flex;
+    gap: var(--space-2);
+}
+
+.setting-block {
+    margin: calc(-1 * var(--space-2));
+    padding: var(--space-2);
+    border-radius: var(--radius-m);
+
+    &.flash {
+        animation: setting-flash 1.8s ease-in-out;
+    }
+}
+
+@keyframes setting-flash {
+    0%,
+    30%,
+    60%,
+    100% {
+        box-shadow: 0 0 0 2px transparent;
+    }
+
+    15%,
+    45%,
+    75% {
+        box-shadow: 0 0 0 2px var(--color-accent-1);
+    }
+}
+
+
+.photo-menu {
+    display: flex;
+    flex-direction: column;
+    min-width: 10rem;
+
+    > button {
+        appearance: none;
+        padding: var(--space-2) var(--space-3);
+        border: none;
+        border-radius: var(--radius-s);
+        background: none;
+        color: var(--color-primary);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--color-background-3);
+        }
+    }
+}
+
+.crop-stage {
+    position: relative;
+    width: min(100%, 20rem);
+    aspect-ratio: 1;
+    align-self: center;
+    overflow: hidden;
+    border-radius: var(--radius-m);
+    background: var(--color-background-3);
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+
+    &:active {
+        cursor: grabbing;
+    }
+
+    > img {
+        position: absolute;
+        max-width: none;
+        pointer-events: none;
+    }
+
+    // dims everything outside the circle that becomes the avatar
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border: 2px solid rgb(255 255 255 / 0.85);
+        border-radius: 50%;
+        box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.55);
+        pointer-events: none;
+    }
+}
+
+.crop-zoom {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: min(100%, 20rem);
+    align-self: center;
+    color: var(--color-tertiary);
+
+    > .icon {
+        font-size: 20px;
+    }
+
+    > input {
+        flex: 1 1 auto;
+        accent-color: var(--color-accent-1);
+    }
+}
+
+.popover:has(> .photo-menu) {
+    min-width: 0;
+    padding: var(--space-1);
+}

@@ -23,11 +23,14 @@ export type Tables = {
     event_type: typeof s.event_type.$inferSelect
     faq_node: typeof s.faq_node.$inferSelect
     festival: typeof s.festival.$inferSelect
+    achievement: typeof s.achievement.$inferSelect
+    account_achievement: typeof s.account_achievement.$inferSelect
     festival_site: typeof s.festival_site.$inferSelect
     invite_code: typeof s.invite_code.$inferSelect
     legacy_event_location: typeof s.legacy_event_location.$inferSelect
     image: typeof s.image.$inferSelect
     location: typeof s.location.$inferSelect
+    profile: typeof s.profile.$inferSelect
     location_category: typeof s.location_category.$inferSelect
     location_image: typeof s.location_image.$inferSelect
     map: typeof s.map.$inferSelect

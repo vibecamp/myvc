@@ -8,6 +8,7 @@ import type { RouteResult, Status } from '@/lib/define-route'
 import { getEmailValidationError, getPasswordValidationError } from '@/lib/validation'
 import { authenticatePassword, createAccountJwt, hashAndSaltPassword } from './auth'
 import { passwordResetEmail, sendMail } from './mail'
+import { getOwnProfile } from './profiles'
 import { ownedTickets } from './tickets'
 
 type AccountId = Tables['account']['account_id']
@@ -78,10 +79,7 @@ export async function getFullAccountInfo(
         db
             .select({
                 name: s.attendee.name,
-                phone_number: s.attendee.phone_number,
                 twitter_handle: s.attendee.twitter_handle,
-                discord_handle: s.attendee.discord_handle,
-                age_range: s.attendee.age_range,
             })
             .from(s.attendee)
             .where(
@@ -92,6 +90,7 @@ export async function getFullAccountInfo(
             ),
         ownedTickets(account_id),
     ])
+    const profile = await getOwnProfile(account_id)
 
     const account = accounts[0]
     if (account == null) {
@@ -104,6 +103,7 @@ export async function getFullAccountInfo(
             email_address: account.email_address,
             owned_tickets,
             primary_attendee: attendees[0] ?? null,
+            profile,
         },
         200,
     ]

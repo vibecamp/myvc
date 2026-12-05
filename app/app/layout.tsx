@@ -7,6 +7,8 @@ import { NavStackProvider } from '@/components/NavStack'
 import { t } from '@/copy/t'
 import { env } from '@/env'
 import { StoreProvider } from '@/hooks/useStore'
+import { SIGNED_IN_SCRIPT } from '@/lib/session'
+import { THEME_SCRIPT } from '@/lib/theme'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +35,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
-        <html lang='en'>
+        // the theme script sets data-theme on <html> before React hydrates it
+        <html lang='en' suppressHydrationWarning>
+            <head>
+                {/* biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script, needed before first paint */}
+                <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + SIGNED_IN_SCRIPT }} />
+            </head>
             <body>
                 <div id='root'>
                     <StoreProvider>

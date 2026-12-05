@@ -79,10 +79,10 @@
     cursor: pointer;
     transition: transform 120ms var(--motion-ease);
 
-    &:active {
+    // pressing a button inside the card shouldn't press the card itself
+    &:active:not(:has(button:active)) {
         transform: scale(0.985);
     }
-
 
     &.TEAM_OFFICIAL {
         border-color: var(--color-accent-1);
@@ -96,7 +96,6 @@
 
     &.detail {
         cursor: default;
-        padding: var(--space-4) var(--space-4) var(--space-5);
     }
 }
 
@@ -117,16 +116,17 @@
             flex: 1 1 auto;
             min-width: 0;
             overflow-wrap: anywhere;
-            padding-top: 6px;
             color: inherit;
+            // the card's top padding should end at the capitals, not at the line box above them
+            text-box: trim-start cap alphabetic;
         }
+    }
 
-        > .event-actions {
-            flex-shrink: 0;
-            display: flex;
-            gap: 2px;
-            margin-right: calc(-1 * var(--space-2));
-        }
+    > .event-actions {
+        display: flex;
+        justify-content: space-between;
+        // icon boxes line up with the text; only the touch area and hover circle reach past it
+        margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
     }
 
     > .event-meta {
@@ -146,12 +146,50 @@
                 color: var(--color-tertiary);
                 margin-top: 2px;
             }
-
         }
     }
 
     > pre {
         padding-top: var(--space-1);
+    }
+}
+
+.event-action {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: var(--touch);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-tertiary);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: color var(--motion-s) var(--motion-ease);
+
+    > .action-icon {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        transition: background-color var(--motion-s) var(--motion-ease);
+
+        > .icon {
+            font-size: 20px;
+        }
+    }
+
+    &:hover,
+    &.active {
+        color: var(--color-accent-1-strong);
+    }
+
+    &:hover > .action-icon {
+        background: var(--color-accent-1-soft);
     }
 }
 

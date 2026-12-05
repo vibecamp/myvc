@@ -1,5 +1,7 @@
-import AccountPage from '@/components/account/AccountPage'
+import { redirect } from 'next/navigation'
+import { SETTINGS_PATH } from '@/lib/routes'
 
+// the account page became the Settings page; old links still land there
 export default function Page() {
-    return <AccountPage />
+    redirect(SETTINGS_PATH)
 }

@@ -7,9 +7,11 @@ export async function vibefetch<TEndpoint extends keyof Routes>(
     endpoint: TEndpoint,
     method: Routes[TEndpoint]['method'],
     body: Routes[TEndpoint]['body'],
+    { keepalive }: { keepalive?: boolean } = {},
 ): Promise<{ body: Routes[TEndpoint]['response'] | null; status: number }> {
     const res = await fetch(API_PREFIX + endpoint, {
         method: method.toUpperCase(),
+        keepalive,
         headers: {
             ...(jwt ? { Authorization: `Bearer ${jwt}` } : undefined),
             ...(body !== undefined ? { 'Content-Type': 'application/json' } : undefined),

@@ -10,6 +10,8 @@ export type ButtonStyleProps = {
     isDanger?: boolean
     isCompact?: boolean
     isBorderless?: boolean
+    isInline?: boolean
+    isBlock?: boolean
     className?: string
     style?: CSSProperties
     children: ReactNode
@@ -20,6 +22,8 @@ export function buttonClassName({
     isDanger,
     isCompact,
     isBorderless,
+    isInline,
+    isBlock,
     className,
 }: ButtonStyleProps) {
     return classNames(
@@ -28,6 +32,8 @@ export function buttonClassName({
         isDanger && 'danger',
         isCompact && 'compact',
         isBorderless && 'borderless',
+        isInline && 'inline',
+        isBlock && 'block',
         className,
     )
 }
@@ -53,7 +59,9 @@ export default function Button(props: Props) {
             {isLoading ? (
                 <LoadingDots
                     size={18}
-                    color={isPrimary || isDanger ? 'rgb(255, 255, 255)' : 'var(--color-primary)'}
+                    color={
+                        isPrimary || isDanger ? 'var(--color-on-accent)' : 'var(--color-primary)'
+                    }
                 />
             ) : (
                 children

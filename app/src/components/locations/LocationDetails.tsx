@@ -48,7 +48,7 @@ export default function LocationDetails({ locationId }: { locationId: string }) 
     const eventsReady = !isFirstLoad(store.allEvents.state) && !isFirstLoad(store.bookmarks.state)
 
     return (
-        <div className='page narrow location-page'>
+        <div className='page narrow staggered location-page'>
             <MapInset location={location} />
 
             <div className='location-title'>

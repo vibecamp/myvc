@@ -10,6 +10,7 @@ import type { OwnedTicket } from '@/server/tickets'
 import Button from '../core/Button'
 import Icon from '../core/Icon'
 import { useToast } from '../Toast'
+import { DUSK_GRADIENT } from './dusk'
 import type { TicketFaces, TicketScene } from './ticket-scene'
 
 const exported = new Map<string, File | null>()
@@ -23,6 +24,7 @@ export default function Ticket3D({ ticket }: Props) {
     const stageRef = useRef<HTMLDivElement>(null)
     const facesRef = useRef<TicketFaces | null>(null)
     const [failed, setFailed] = useState(false)
+    const [flat, setFlat] = useState<string | null>(null)
     const [ready, setReady] = useState(false)
     const [videoSupported, setVideoSupported] = useState<boolean>()
     const [video, setVideo] = useState<File | null | undefined>(() => exported.get(key))
@@ -176,6 +178,21 @@ export default function Ticket3D({ ticket }: Props) {
         return () => controller.abort()
     }, [ready, videoSupported, ticket.festival_name, key])
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: drawn once, when the 3D ticket gives up
+    useEffect(() => {
+        if (!failed) return
+        let cancelled = false
+        void import('./ticket-scene')
+            .then((m) => m.drawFlatTicket({ ...ticket, holder }))
+            .then((url) => {
+                if (!cancelled) setFlat(url)
+            })
+            .catch(() => {})
+        return () => {
+            cancelled = true
+        }
+    }, [failed])
+
     async function share() {
         if (!video) return
         if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [video] })) {
@@ -193,21 +210,37 @@ export default function Ticket3D({ ticket }: Props) {
         setTimeout(() => URL.revokeObjectURL(url), 10_000)
     }
 
-    if (failed) return null
+    if (failed) {
+        return flat ? (
+            // biome-ignore lint/performance/noImgElement: a generated data URL, which next/image can't optimise
+            <img
+                className='ticket-flat'
+                src={flat}
+                alt={fill(t('tickets.stageLabel'), {
+                    name: ticket.name,
+                    festival: ticket.festival_name,
+                })}
+            />
+        ) : null
+    }
 
     return (
         <>
-            <div ref={stageRef} className={classNames('ticket-stage', ready && 'ready')} />
+            <div
+                ref={stageRef}
+                className={classNames('ticket-stage', ready && 'ready')}
+                style={{ background: DUSK_GRADIENT }}
+            />
             {videoSupported !== false && video !== null && (
                 <div className='button-row'>
                     {video ? (
-                        <Button onClick={() => void share()}>
-                            <Icon name='share' />
+                        <Button className='ticket-share' onClick={() => void share()}>
+                            <Icon name='ios_share' />
                             {t('tickets.share')}
                         </Button>
                     ) : (
-                        <span className='button button-skeleton' aria-hidden>
-                            <Icon name='share' />
+                        <span className='button button-skeleton ticket-share' aria-hidden>
+                            <Icon name='ios_share' />
                             {t('tickets.share')}
                         </span>
                     )}

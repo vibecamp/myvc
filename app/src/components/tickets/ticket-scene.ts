@@ -27,6 +27,7 @@ import {
 } from 'three'
 import { t } from '@/copy/t'
 import { formatDateRange } from '@/lib/dates'
+import { DUSK } from './dusk'
 
 const W = 1.6
 const H = 2.8
@@ -547,6 +548,20 @@ export async function drawTicketFaces(info: TicketInfo): Promise<TicketFaces> {
     return faces
 }
 
+// the printed front on its own, for browsers that can't render the 3D ticket
+export async function drawFlatTicket(info: TicketInfo): Promise<string> {
+    const faces = await drawTicketFaces(info)
+    const flat = canvas(FACE_W, FACE_H)
+    const g = context(flat)
+    for (const outline of [mainPath, stubPath]) {
+        outline(g)
+        g.fill()
+    }
+    g.globalCompositeOperation = 'source-in'
+    g.drawImage(faces.color, 0, 0, FACE_W, FACE_H, 0, 0, FACE_W, FACE_H)
+    return flat.toDataURL('image/png')
+}
+
 function ticketGeometry() {
     const shape = new Shape()
     const [x0, x1, y0, y1, r] = [-W / 2, W / 2, -H / 2, H / 2, CORNER]
@@ -606,10 +621,7 @@ function duskTexture() {
     const sky = canvas(4, 512)
     const g = context(sky)
     const gradient = g.createLinearGradient(0, 0, 0, 512)
-    gradient.addColorStop(0, '#150f33')
-    gradient.addColorStop(0.55, '#3a2a6e')
-    gradient.addColorStop(0.82, '#c77a8a')
-    gradient.addColorStop(1, '#f2b48c')
+    for (const [at, color] of DUSK) gradient.addColorStop(at, color)
     g.fillStyle = gradient
     g.fillRect(0, 0, 4, 512)
     const texture = new CanvasTexture(sky)

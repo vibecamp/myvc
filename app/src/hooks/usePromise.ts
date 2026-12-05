@@ -33,8 +33,9 @@ export function usePromise<T>(
     const [stateRequest, setStateRequest] = useState(() => request)
 
     const latestRequestId = useRef<string | undefined>(undefined)
+    const latestLoad = useRef<Promise<T | undefined> | undefined>(undefined)
     const loadedRequest = useRef<typeof request | undefined>(undefined)
-    const load = useCallback(async () => {
+    const load = useCallback((): Promise<T | undefined> => {
         const thisRequestId = String(Math.random())
         latestRequestId.current = thisRequestId
         // only a reload of the same request may keep showing its result; new inputs (e.g. another account) start clean
@@ -46,20 +47,22 @@ export function usePromise<T>(
             reloading ? { kind: 'loading', result: prev.result, error: undefined } : LOADING_STATE,
         )
 
-        try {
-            const result = await request()
-
-            if (thisRequestId === latestRequestId.current) {
+        const run = (async () => {
+            try {
+                const result = await request()
+                // a newer load replaced this one's result, so wait for it: once load() resolves, the state is current
+                if (thisRequestId !== latestRequestId.current) return latestLoad.current
                 setState({ kind: 'result', result, error: undefined })
-            }
-            return result
-        } catch (error: unknown) {
-            if (thisRequestId === latestRequestId.current) {
+                return result
+            } catch (error: unknown) {
+                if (thisRequestId !== latestRequestId.current) return latestLoad.current
                 setState({ kind: 'error', result: undefined, error })
                 console.error(error)
+                return undefined
             }
-            return undefined
-        }
+        })()
+        latestLoad.current = run
+        return run
     }, [lazy, request])
 
     useEffect(() => {

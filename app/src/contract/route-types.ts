@@ -125,21 +125,57 @@ export type Routes = {
         body: { order_id: string; cancel?: true }
         response: OrderStatus
     }
-    '/account/profile': { method: 'put'; body: AttendeeInfo; response: null }
+    '/profile': { method: 'put'; body: Partial<ProfileInput>; response: null }
+    '/people': { method: 'get'; body: undefined; response: { people: PersonJson[] } }
+    '/ticket/gift': {
+        method: 'post'
+        body: { purchase_id: string; recipient_account_id: string }
+        response: null
+    }
     '/reference': {
         method: 'get'
         body: undefined
         response: {
             festivals: Tables['festival'][]
-            age_ranges: Tables['age_range'][]
             locations: LocationJson[]
             location_categories: Tables['location_category'][]
             map: ImageRef | null
+            // in display order
+            achievements: AchievementJson[]
         }
     }
 }
 
 export type ImageRef = Pick<Tables['image'], 'image_id' | 'width' | 'height'>
+
+export type AchievementJson = Pick<
+    Tables['achievement'],
+    'achievement_id' | 'description' | 'image_id' | 'cutout_image_id'
+>
+
+export type ProfileVisibility = 'private' | 'ticket_holders' | 'public'
+
+export type OwnProfile = {
+    visibility: ProfileVisibility
+    bio: string | null
+    highlighted_achievement_id: string | null
+}
+
+export type ProfileInput = OwnProfile & Pick<AttendeeInfo, 'name' | 'twitter_handle'>
+
+export type PersonJson = {
+    account_id: string
+    name: string
+    twitter_handle: string | null
+    bio: string | null
+    // achievement ids in display order
+    achievements: string[]
+    highlighted_achievement_id: string | null
+    photo_image_id: string | null
+    // only known for your own profile
+    visibility: ProfileVisibility | null
+    is_self: boolean
+}
 
 export type LocationJson = Tables['location'] & { images: ImageRef[] }
 

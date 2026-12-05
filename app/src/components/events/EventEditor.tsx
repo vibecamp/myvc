@@ -218,10 +218,11 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
     }
 
     const start = fields.start_datetime.value
-    const eventFestival = start != null ? festivalOf(start, festivals) : undefined
-
-    const visibilityFestival =
-        eventFestival ?? festivals?.find((f) => !f.end_date.isBefore(dayjs.utc(), 'day'))
+    const festival =
+        (start != null ? festivalOf(start, festivals) : undefined) ??
+        festivals?.find((f) => !f.end_date.isBefore(dayjs.utc(), 'day'))
+    // the server also lets the previous festival's ticket holders in
+    const previous = festival && festivals?.[festivals.indexOf(festival) - 1]
     const visibilityOptions: readonly { value: boolean; label: ReactNode }[] = [
         {
             value: true,
@@ -232,12 +233,16 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
         },
         {
             value: false,
-            label: withInfo(
-                t('eventEditor.visibilityTicketHolders'),
-                fill(t('eventEditor.visibilityTicketHoldersInfo'), {
-                    festivalName: visibilityFestival?.festival_name ?? t('eventEditor.theFestival'),
-                }),
-            ),
+            label:
+                festival && previous
+                    ? withInfo(
+                          t('eventEditor.visibilityTicketHolders'),
+                          fill(t('eventEditor.visibilityTicketHoldersInfo'), {
+                              previousFestival: previous.festival_name,
+                              festivalName: festival.festival_name,
+                          }),
+                      )
+                    : t('eventEditor.visibilityTicketHolders'),
         },
     ]
 
@@ -285,6 +290,8 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                 disabled={submitting}
                 {...fieldToProps(fields.location_id)}
             />
+
+            {selected && <h3 className='selected-location'>{selected.name}</h3>}
 
             {selected && <MapInset location={selected} />}
 

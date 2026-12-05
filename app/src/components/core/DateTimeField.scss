@@ -1,3 +1,4 @@
+@use '../../styles/theme';
 .date-field {
     display: flex;
     flex-direction: column;
@@ -6,7 +7,7 @@
 
     transition: color 0.1s ease-out, opacity 0.1s ease-out;
 
-    --focus-color: rgb(0, 166, 255);
+    --focus-color: var(--color-accent-1);
     .react-datepicker__input-container, .react-datepicker__input-container * {
         transition: none;
     }
@@ -53,7 +54,7 @@
             box-shadow: 0px 0px 3px var(--focus-color);
         }
 
-        @media (prefers-color-scheme: dark) {
+        @include theme.dark {
             color-scheme: dark;
         }
     }
@@ -68,7 +69,7 @@
 }
 
 .date-field-popper {
-    --focus-color: rgb(0, 166, 255);
+    --focus-color: var(--color-accent-1);
 
     z-index: 20;
     font-family: inherit;
@@ -122,7 +123,7 @@
     .react-datepicker__day--selected,
     .react-datepicker__day--keyboard-selected {
         background: var(--focus-color);
-        color: white;
+        color: var(--color-on-accent);
 
         &:hover {
             background: var(--focus-color);
@@ -155,7 +156,7 @@
 
                 .react-datepicker__time-list-item--selected {
                     background: var(--focus-color);
-                    color: white;
+                    color: var(--color-on-accent);
 
                     &:hover {
                         background: var(--focus-color);
@@ -175,11 +176,7 @@
 
     .react-datepicker__triangle {
         fill: var(--color-background-2);
-        stroke: rgba(0, 0, 0, 0.3);
+        stroke: var(--color-border-strong);
         color: var(--color-background-2);
-
-        @media (prefers-color-scheme: dark) {
-            stroke: rgba(255, 255, 255, 0.3);
-        }
     }
 }

@@ -2,10 +2,11 @@
 
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { t } from '@/copy/t'
 import useHasAttendanceTicket from '@/hooks/useHasAttendanceTicket'
 import { isFirstLoad } from '@/hooks/usePromise'
+import useSearchHandoff from '@/hooks/useSearchHandoff'
 import { type DayjsEvent, useStore } from '@/hooks/useStore'
 import dayjs from '@/lib/dayjs'
 import { EVENTS_FILTERS, type EventsFilter } from '@/lib/hash-redirect'
@@ -76,7 +77,11 @@ export default function EventsList() {
     )
 
     const [filtersOpen, setFiltersOpen] = useState(false)
-    const [searchInTopBar, setSearchInTopBar] = useState(false)
+    const loading =
+        isFirstLoad(store.accountInfo.state) ||
+        isFirstLoad(store.allEvents.state) ||
+        isFirstLoad(store.bookmarks.state)
+    const { searchRef, inTopBar: searchInTopBar } = useSearchHandoff(loading)
     const search = useMemo(
         (): HeaderSearch => ({
             value: searchString,
@@ -116,40 +121,6 @@ export default function EventsList() {
             }),
         [accountId, allEvents, bookmarkedEventIds, filter, searchString],
     )
-
-    const loading =
-        isFirstLoad(store.accountInfo.state) ||
-        isFirstLoad(store.allEvents.state) ||
-        isFirstLoad(store.bookmarks.state)
-
-    const searchRef = useRef<HTMLDivElement>(null)
-    // judged from the scroll position being restored, so the first frame shows the right header
-    useLayoutEffect(() => {
-        const el = searchRef.current
-        const root = el?.closest('.page-scroll')
-        if (loading || !el || !root || !screenKey) return
-        const restoring = getScreenState(screenKey)?.scrollTop ?? 0
-        const box = el.getBoundingClientRect()
-        const top = box.top - root.getBoundingClientRect().top + root.scrollTop
-        setSearchInTopBar(restoring > top + box.height / 2)
-    }, [getScreenState, loading, screenKey])
-    useEffect(() => {
-        const el = searchRef.current
-        if (loading || !el) return
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (!entry) return
-                const above = entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0)
-                setSearchInTopBar(above && entry.intersectionRatio < 0.5)
-            },
-            { root: el.closest('.page-scroll'), threshold: [0, 0.5, 1] },
-        )
-        observer.observe(el)
-        return () => {
-            observer.disconnect()
-            setSearchInTopBar(false)
-        }
-    }, [loading])
 
     if (loading) return <PageLoading />
     if (store.accountInfo.state.kind === 'error') return <PageLoading error />

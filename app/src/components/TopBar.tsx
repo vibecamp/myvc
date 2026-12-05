@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { t } from '@/copy/t'
 import useSettled from '@/hooks/useSettled'
 import { useStore } from '@/hooks/useStore'
-import { ACCOUNT_PATH, SUPPORT_EMAIL_HREF, TERMS_URL } from '@/lib/routes'
+import { PEOPLE_PATH, personPath, SETTINGS_PATH, SUPPORT_EMAIL_HREF, TERMS_URL } from '@/lib/routes'
 import { classNames } from '@/lib/ui'
 import Icon from './core/Icon'
 import Modal from './core/Modal'
@@ -32,6 +32,8 @@ export default function TopBar() {
     }, [pathname])
 
     const email = store.accountInfo.state.result?.email_address
+    const selfId = store.jwtPayload?.account_id
+    const profileHref = selfId ? personPath(selfId) : PEOPLE_PATH
 
     return (
         <header className='top-bar'>
@@ -91,27 +93,58 @@ export default function TopBar() {
                         </div>
                         <nav className='drawer-links'>
                             <Link
-                                href={ACCOUNT_PATH}
-                                className={pathname === ACCOUNT_PATH ? 'active' : undefined}
+                                href={profileHref}
+                                className={
+                                    selfId && pathname === profileHref ? 'active' : undefined
+                                }
                                 onClick={(e) => {
-                                    if (membersOnly(ACCOUNT_PATH)) {
+                                    if (membersOnly(profileHref)) {
+                                        e.preventDefault()
+                                        setMenu(false)
+                                        return
+                                    }
+                                    nav.enterTab('people', profileHref)
+                                }}
+                            >
+                                <Icon name='account_circle' />
+                                {t('profile.title')}
+                            </Link>
+                            <Link
+                                href={SETTINGS_PATH}
+                                className={pathname === SETTINGS_PATH ? 'active' : undefined}
+                                onClick={(e) => {
+                                    if (membersOnly(SETTINGS_PATH)) {
                                         e.preventDefault()
                                         setMenu(false)
                                     }
                                 }}
                             >
-                                <Icon name='person' />
-                                {t('nav.account')}
+                                <Icon name='settings' />
+                                {t('nav.settings')}
                             </Link>
                             <a href={SUPPORT_EMAIL_HREF}>
                                 <Icon name='mail' />
                                 {t('nav.help')}
+                                <Icon name='open_in_new' />
                             </a>
                             <a href={TERMS_URL} target='_blank' rel='noreferrer'>
                                 <Icon name='gavel' />
                                 {t('nav.legal')}
                                 <Icon name='open_in_new' />
                             </a>
+                            {store.loggedIn && (
+                                <button
+                                    type='button'
+                                    className='danger'
+                                    onClick={() => {
+                                        setMenu(false)
+                                        store.logOut()
+                                    }}
+                                >
+                                    <Icon name='logout' />
+                                    {t('account.logOut')}
+                                </button>
+                            )}
                         </nav>
                     </>
                 )}

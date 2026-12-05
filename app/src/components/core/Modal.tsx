@@ -82,11 +82,14 @@ export default function Modal({ isOpen, onClose, title, side, children }: Props)
                 }
             }}
             onCancel={(event) => {
+                // a dialog opened from within this one sits under it in React's tree, so its events reach here too
+                if (event.target !== event.currentTarget) return
                 event.preventDefault()
                 onClose?.()
             }}
             onPointerDown={(event) => {
-                pressedOutside.current = isOutside(event)
+                pressedOutside.current =
+                    event.currentTarget.contains(event.target as Node) && isOutside(event)
             }}
             onClick={(event) => {
                 if (pressedOutside.current && isOutside(event)) onClose?.()
@@ -94,7 +97,7 @@ export default function Modal({ isOpen, onClose, title, side, children }: Props)
         >
             {!drawer && (title || onClose) && (
                 <div className='sheet-header'>
-                    <h2>{title}</h2>
+                    {title && <h2>{title}</h2>}
                     {onClose && (
                         <button
                             type='button'

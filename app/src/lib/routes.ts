@@ -10,18 +10,24 @@ export const RESET_PASSWORD_PATH = '/reset-password'
 export const TICKETS_PATH = '/tickets'
 export const SCHEDULE_PATH = '/schedule'
 const EVENTS_PATH = '/events'
-export const ACCOUNT_PATH = '/account'
+export const SETTINGS_PATH = '/settings'
 export const MAP_PATH = '/map'
+export const PEOPLE_PATH = '/people'
 export const NEW_EVENT_PATH = `${EVENTS_PATH}/new`
 export const CHECKOUT_RETURN_PATH = `${TICKETS_PATH}/checkout/return`
 
 export const buyTicketsPath = (festivalId: string) =>
     `${TICKETS_PATH}/${encodeURIComponent(festivalId)}/buy`
 export const eventPath = (eventId: string) => `${EVENTS_PATH}/${encodeURIComponent(eventId)}`
+export const personPath = (accountId: string) => `${PEOPLE_PATH}/${encodeURIComponent(accountId)}`
+export const FLASH_VISIBILITY_PATH = `${SETTINGS_PATH}?flash=visibility`
 export const editEventPath = (eventId: string) => `${eventPath(eventId)}/edit`
 export const locationPath = (locationId: string) => `/locations/${encodeURIComponent(locationId)}`
+const IMAGE_BASE_URL =
+    process.env.NEXT_PUBLIC_IMAGE_BASE_URL ||
+    'https://vibecamp-prod-myvc.nyc3.cdn.digitaloceanspaces.com'
 export const imagePath = (imageId: string) =>
-    `https://vibecamp-prod-myvc.nyc3.cdn.digitaloceanspaces.com/images/${encodeURIComponent(imageId)}`
+    `${IMAGE_BASE_URL}/images/${encodeURIComponent(imageId)}`
 
 export const SUPPORT_EMAIL_HREF = `mailto:${t('login.supportEmailLinkText')}`
 export const TERMS_URL = 'https://vibe.camp/terms'
@@ -50,6 +56,8 @@ export function isGuestPath(path: string): boolean {
         pathname === TICKETS_PATH ||
         /^\/tickets\/[^/]+\/buy$/.test(pathname) ||
         pathname === MAP_PATH ||
+        pathname === PEOPLE_PATH ||
+        /^\/people\/[^/]+$/.test(pathname) ||
         /^\/locations\/[^/]+$/.test(pathname)
     )
 }

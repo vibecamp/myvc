@@ -12,14 +12,12 @@ export type VibeJWTPayload = {
     account_id: Tables['account']['account_id']
 }
 
-export type AttendeeInfo = Pick<
-    Tables['attendee'],
-    'name' | 'phone_number' | 'twitter_handle' | 'discord_handle' | 'age_range'
->
+export type AttendeeInfo = Pick<Tables['attendee'], 'name' | 'twitter_handle'>
 
 export type FullAccountInfo = Pick<Tables['account'], 'account_id' | 'email_address'> & {
     owned_tickets: import('@/server/tickets').OwnedTicket[]
     primary_attendee: AttendeeInfo | null
+    profile: import('./route-types').OwnProfile
 }
 
 export type Maybe<T> = T | null | undefined

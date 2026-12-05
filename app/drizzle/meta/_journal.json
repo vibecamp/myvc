@@ -43,6 +43,13 @@
       "when": 1794990050624,
       "tag": "0005_image_data_to_spaces",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796277332416,
+      "tag": "0006_profiles",
+      "breakpoints": true
     }
   ]
 }

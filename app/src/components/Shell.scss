@@ -113,7 +113,7 @@
         width: calc(var(--touch) - 2px);
         height: calc(var(--touch) - 2px);
 
-        > .badge-dot {
+        > .filter-dot {
             border-color: var(--color-background-1);
         }
     }
@@ -157,7 +157,7 @@
         color: var(--color-accent-1-strong);
     }
 
-    > .badge-dot {
+    > .filter-dot {
         position: absolute;
         top: 9px;
         right: 9px;
@@ -337,7 +337,7 @@ dialog:not([open]) {
     animation: drawer-in var(--motion-s) var(--motion-ease);
 
     &::backdrop {
-        background: rgba(0, 0, 0, 0.45);
+        background: var(--color-scrim);
         animation: backdrop-in var(--motion-m) ease;
     }
 
@@ -377,15 +377,26 @@ dialog:not([open]) {
         flex-direction: column;
         gap: var(--space-1);
 
-        > a {
+        > a,
+        > button {
             display: flex;
             align-items: center;
             gap: var(--space-3);
             min-height: 48px;
             padding: 0 var(--space-3);
+            border: none;
             border-radius: var(--radius-s);
+            background: none;
             color: var(--color-primary);
+            font: inherit;
             font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+
+            &.danger,
+            &.danger > .icon {
+                color: var(--color-danger);
+            }
 
             > .icon {
                 color: var(--color-tertiary);
@@ -418,6 +429,34 @@ dialog:not([open]) {
 
 [data-nav='back'] .page {
     animation-name: page-in-back;
+}
+
+// sections rise in one after another rather than the page arriving as one block
+.page.staggered {
+    animation: none;
+
+    > * {
+        // backwards rather than both: a held transform would stack each section over the header's popovers
+        animation: rise-in calc(var(--motion-m) * 1.2) var(--motion-ease) backwards;
+    }
+
+    @for $i from 2 through 8 {
+        > :nth-child(#{$i}) {
+            animation-delay: ($i - 1) * 35ms;
+        }
+    }
+}
+
+// waits before fading in, so a spinner handed from the shell to the page, or only needed briefly, never shows
+.page.page-loading {
+    animation: page-in var(--motion-m) var(--motion-ease) 300ms backwards;
+}
+
+@keyframes rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
 }
 
 @keyframes page-in {
@@ -467,26 +506,38 @@ dialog:not([open]) {
     background: var(--color-background-1);
     color: var(--color-primary);
     box-shadow: var(--shadow-2);
-    padding: var(--space-4) var(--space-5) var(--space-5);
+    padding: var(--space-5);
     overflow: auto;
-    scrollbar-gutter: stable both-edges;
     animation: sheet-in var(--motion-s) var(--motion-ease);
 
     &::backdrop {
-        background: rgba(0, 0, 0, 0.45);
+        background: var(--color-scrim);
         animation: backdrop-in var(--motion-m) ease;
     }
 
     > .sheet-header {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        justify-content: flex-end;
         gap: var(--space-3);
-        margin: 0 calc(-1 * var(--space-2)) var(--space-3) 0;
+        margin-bottom: var(--space-4);
 
         > h2 {
             flex: 1 1 auto;
             min-width: 0;
             font-size: 18px;
+            // the top padding should end at the capitals, matching the sides
+            text-box: trim-both cap alphabetic;
+        }
+
+        // the close button's glyph sits on the content's right edge, level with the title's first line
+        > .icon-button {
+            margin: -16px -10px 0 0;
+        }
+
+        // beside a title, the close button adds nothing to the header's height
+        > h2 + .icon-button {
+            margin-bottom: -28px;
         }
     }
 }
@@ -549,6 +600,15 @@ dialog:not([open]) {
         .drawer[open]::backdrop {
             background-color: transparent;
         }
+    }
+}
+
+.sheet-actions {
+    margin-top: var(--space-3);
+
+    // its own padding already spaces its label from the dialog's bottom edge
+    > .button.borderless:last-child {
+        margin-bottom: calc(-1 * var(--space-3));
     }
 }
 

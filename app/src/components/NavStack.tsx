@@ -28,6 +28,8 @@ type ScreenState = {
     mapView?: { x: number; y: number; resolution: number; zoom: number; maxZoom: number }
     mapFilters?: { query: string; hidden: readonly string[] }
     searchText?: string
+    peopleSeed?: number
+    peopleSearch?: string
 }
 
 type Nav = {
@@ -43,6 +45,7 @@ type Nav = {
     leaveExcluded: (next: string) => void
     tabHref: (tab: Tab) => string
     selectTab: (tab: Tab, event: MouseEvent) => void
+    enterTab: (tab: Tab, href: string) => void
     getScreenState: (key: string) => ScreenState | undefined
     setScreenState: (key: string, patch: ScreenState) => void
 }
@@ -180,6 +183,11 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
         [popTo],
     )
 
+    // for links outside the tab bar that should open a screen inside a particular tab
+    const enterTab = useCallback((tab: Tab, href: string) => {
+        pending.current = { url: normalizeUrl(href), intent: { kind: 'tab', tab } }
+    }, [])
+
     const getScreenState = useCallback((key: string) => screens.current.get(key), [])
     const setScreenState = useCallback(
         (key: string, patch: ScreenState) =>
@@ -202,6 +210,7 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
             leaveExcluded,
             tabHref: (t) => state?.stacks[t]?.at(-1)?.url ?? TAB_ROOTS[t],
             selectTab,
+            enterTab,
             getScreenState,
             setScreenState,
         }
@@ -214,6 +223,7 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
         reselected,
         reset,
         selectTab,
+        enterTab,
         setScreenState,
         state,
     ])

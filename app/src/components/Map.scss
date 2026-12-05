@@ -275,7 +275,7 @@ $filter-collapsed: 44px;
         transform: scale(0.94);
     }
 
-    > .badge-dot {
+    > .filter-dot {
         border-color: var(--color-background-1);
     }
 
@@ -343,7 +343,7 @@ $filter-collapsed: 44px;
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+        box-shadow: inset 0 0 0 1px var(--color-border);
         pointer-events: none;
     }
 

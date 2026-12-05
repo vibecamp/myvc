@@ -33,10 +33,10 @@ export function LoginPromptProvider({ children }: { children: ReactNode }) {
             >
                 {() => (
                     <div className='stack'>
-                        <ButtonLink href={loginPath(destination)} isPrimary className='block'>
+                        <ButtonLink href={loginPath(destination)} isPrimary isBlock>
                             {t('login.submit')}
                         </ButtonLink>
-                        <ButtonLink href={withNext(SIGNUP_PATH, destination)} className='block'>
+                        <ButtonLink href={withNext(SIGNUP_PATH, destination)} isBlock>
                             {t('login.createAccount')}
                         </ButtonLink>
                     </div>

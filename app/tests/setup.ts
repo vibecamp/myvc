@@ -6,6 +6,8 @@ const defaults: Record<string, string> = {
     MAILGUN_DOMAIN: 'mail.vibe.camp',
     APP_BASE_URL: 'http://localhost:3000',
     AV_NEEDS_EMAIL: 'av-needs@example.com',
+    SPACES_ACCESS_KEY_ID: 'tests',
+    SPACES_SECRET_ACCESS_KEY: 'tests',
     TZ: 'UTC',
 }
 for (const [key, value] of Object.entries(defaults)) {
