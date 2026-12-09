@@ -22,4 +22,4 @@ RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
 
 ENV NODE_ENV=production
 EXPOSE 3000
-CMD ["sh", "-c", "./node_modules/.bin/drizzle-kit migrate && exec ./node_modules/.bin/next start"]
+CMD ["sh", "-c", "./scripts/migrate.sh && exec ./node_modules/.bin/next start"]
