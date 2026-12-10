@@ -402,17 +402,18 @@
     }
 }
 
-.account-section {
-    border: var(--controls-border);
-    border-radius: var(--radius-m);
-    background: var(--color-background-1);
-    padding: var(--space-4);
+.settings-page > section {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
 
     > h2 {
-        font-size: 16px;
+        font-size: 18px;
+    }
+
+    & + section {
+        padding-top: var(--space-5);
+        border-top: var(--controls-border);
     }
 }
 
@@ -450,6 +451,10 @@
     text-align: center;
 }
 
+:root[data-signed-in] .signed-out-only {
+    visibility: hidden;
+}
+
 .auth-card {
     position: relative;
     z-index: 1;
@@ -485,6 +490,13 @@
     }
 }
 
+.ticket-flat {
+    display: block;
+    max-width: 100%;
+    max-height: 70dvh;
+    margin-inline: auto;
+}
+
 .ticket-stage {
     position: relative;
     width: min(100%, calc(70dvh * 4 / 5));
@@ -492,7 +504,6 @@
     margin-inline: auto;
     border-radius: var(--radius-l);
     overflow: hidden;
-    background: linear-gradient(#150f33, #3a2a6e 55%, #c77a8a 82%, #f2b48c);
     touch-action: pan-y;
     user-select: none;
     cursor: grab;
@@ -520,6 +531,12 @@
         width: auto;
         flex: 1 1 8rem;
     }
+}
+
+// this glyph fills nearly its whole box, so at the usual size it outweighs the label
+.ticket-share > .icon {
+    font-size: 20px;
+    transform: translateY(-1px);
 }
 
 .button-skeleton {

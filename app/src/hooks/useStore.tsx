@@ -5,6 +5,7 @@ import {
     type ReactNode,
     useCallback,
     useContext,
+    useEffect,
     useLayoutEffect,
     useMemo,
     useState,
@@ -16,9 +17,10 @@ import dayjs, { type Dayjs } from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
 import { decodeJwtPayload } from '@/lib/jwt'
 import { jsonParse } from '@/lib/misc'
+import { imagePath } from '@/lib/routes'
+import { clearSignedInMark, JWT_STORAGE_KEY } from '@/lib/session'
+import { preloadImage } from './useImageReady'
 import { usePromise } from './usePromise'
-
-const JWT_STORAGE_KEY = 'jwt'
 
 export type DayjsFestival = Omit<Tables['festival'], 'start_date' | 'end_date'> & {
     start_date: Dayjs
@@ -47,7 +49,9 @@ function useNewStoreInstance() {
 
     // read before the first client paint so the server's loading state goes straight to the app
     useLayoutEffect(() => {
-        setJwtState(readStoredJwt())
+        const stored = readStoredJwt()
+        if (stored == null) clearSignedInMark()
+        setJwtState(stored)
         setReady(true)
     }, [])
 
@@ -56,6 +60,7 @@ function useNewStoreInstance() {
             localStorage.setItem(JWT_STORAGE_KEY, JSON.stringify(next))
         } else {
             localStorage.removeItem(JWT_STORAGE_KEY)
+            clearSignedInMark()
         }
         setJwtState(next)
     }, [])
@@ -94,9 +99,16 @@ function useNewStoreInstance() {
     )
 
     const locations = reference.state.result?.locations
+    const achievements = reference.state.result?.achievements
+    // fetched up front so avatars can show their achievement and cut its shape out on first paint
+    useEffect(() => {
+        for (const a of achievements ?? []) {
+            preloadImage(imagePath(a.cutout_image_id))
+            preloadImage(imagePath(a.image_id))
+        }
+    }, [achievements])
     const locationCategories = reference.state.result?.location_categories
     const map = reference.state.result?.map
-    const ageRanges = reference.state.result?.age_ranges
 
     const locationsById = useMemo(
         () => new Map(locations?.map((l) => [l.location_id, l])),
@@ -119,6 +131,11 @@ function useNewStoreInstance() {
         [jwt],
     )
 
+    const people = usePromise(
+        () => vibefetch(jwt, '/people', 'get', undefined).then((res) => res.body?.people),
+        [jwt],
+    )
+
     const bookmarks = usePromise(async () => {
         if (jwt != null) {
             return (await vibefetch(jwt, '/event/bookmarks', 'get', undefined)).body
@@ -130,7 +147,8 @@ function useNewStoreInstance() {
         if (jwt != null) {
             const res = await vibefetch(jwt, '/account', 'get', undefined)
 
-            if (res.status === 401) {
+            // a 404 means the token checks out but its account no longer exists
+            if (res.status === 401 || res.status === 404) {
                 setJwt(undefined)
             }
 
@@ -158,17 +176,18 @@ function useNewStoreInstance() {
             locations,
             locationsById,
             locationCategories,
+            achievements,
             map,
             reference,
-            ageRanges,
             allEvents,
             bookmarks,
             accountInfo,
+            people,
             refreshAfterPurchase,
         }),
         [
             accountInfo,
-            ageRanges,
+            achievements,
             allEvents,
             bookmarks,
             festivals,
@@ -176,6 +195,7 @@ function useNewStoreInstance() {
             locations,
             locationsById,
             map,
+            people,
             reference,
             jwt,
             jwtPayload,

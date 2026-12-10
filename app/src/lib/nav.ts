@@ -1,24 +1,26 @@
 import { t } from '@/copy/t'
 import {
-    ACCOUNT_PATH,
     CHECKOUT_RETURN_PATH,
     eventPath,
     FORGOT_PASSWORD_PATH,
     LOGIN_PATH,
     MAP_PATH,
+    PEOPLE_PATH,
     RESET_PASSWORD_PATH,
     SCHEDULE_PATH,
+    SETTINGS_PATH,
     SIGNUP_PATH,
     TICKETS_PATH,
 } from './routes'
 
-export type Tab = 'tickets' | 'schedule' | 'map' | 'account'
+export type Tab = 'tickets' | 'schedule' | 'map' | 'people' | 'settings'
 
 export const TAB_ROOTS: Record<Tab, string> = {
     tickets: TICKETS_PATH,
     schedule: SCHEDULE_PATH,
     map: MAP_PATH,
-    account: ACCOUNT_PATH,
+    people: PEOPLE_PATH,
+    settings: SETTINGS_PATH,
 }
 
 export type Screen = { url: string; key: string }
@@ -55,7 +57,8 @@ export function tabOf(pathname: string): Tab | undefined {
     if (root === TICKETS_PATH) return 'tickets'
     if (root === SCHEDULE_PATH || root === '/events') return 'schedule'
     if (root === MAP_PATH || root === '/locations') return 'map'
-    if (root === ACCOUNT_PATH) return 'account'
+    if (root === PEOPLE_PATH) return 'people'
+    if (root === SETTINGS_PATH) return 'settings'
     return undefined
 }
 
@@ -88,7 +91,9 @@ export function screenInfo(pathname: string): { title: string; parent?: string }
     if (root === 'schedule') return { title: t('nav.schedule') }
     if (root === 'map') return { title: t('nav.map') }
     if (root === 'locations') return { title: '', parent: MAP_PATH }
-    if (root === 'account') return { title: t('account.title') }
+    if (root === 'people')
+        return second != null ? { title: '', parent: PEOPLE_PATH } : { title: t('nav.people') }
+    if (root === 'settings') return { title: t('nav.settings') }
     return { title: t('app.title') }
 }
 

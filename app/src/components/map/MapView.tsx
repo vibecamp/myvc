@@ -407,13 +407,18 @@ export default function MapView({ map, locations, categories }: Props) {
         }
 
         let disposed = false
-        void document.fonts.ready.then(() => {
+        const remeasure = () => {
             if (disposed) return
             for (const pin of pinsRef.current) pin.width = 0
             updateLabels()
+        }
+        void document.fonts.ready.then(() => {
+            remeasure()
             // re-placing for the real font is a correction, not a change, so it shouldn't animate
             requestAnimationFrame(() => !disposed && setFontsPlaced(true))
         })
+        // the labels' bold face is only requested once bold text renders, which can be after fonts.ready settles
+        document.fonts.addEventListener('loadingdone', remeasure)
 
         olMap.on('postrender', () => {
             updateLabels()
@@ -438,6 +443,7 @@ export default function MapView({ map, locations, categories }: Props) {
 
         return () => {
             disposed = true
+            document.fonts.removeEventListener('loadingdone', remeasure)
             olMap.setTarget(undefined)
             olMap.dispose()
             mapRef.current = null
@@ -534,7 +540,7 @@ export default function MapView({ map, locations, categories }: Props) {
                         onClick={() => setFiltersOpen(true)}
                     >
                         <Icon name='filter_list' fill={filtering ? 1 : 0} />
-                        {filtering && <span className='badge-dot' />}
+                        {filtering && <span className='filter-dot' />}
                     </button>
                 </div>
             )}

@@ -23,23 +23,42 @@ type EventRow = Tables['event'] & {
 export async function getAllEvents(
     viewerAccountId?: AccountId,
 ): Promise<Routes['/events']['response']['events']> {
-    const ticketFestivals =
+    const [festivals, held] = await Promise.all([
+        db
+            .select({
+                festival_id: s.festival.festival_id,
+                start_date: s.festival.start_date,
+                end_date: s.festival.end_date,
+            })
+            .from(s.festival)
+            .orderBy(s.festival.start_date),
         viewerAccountId == null
             ? []
-            : await db
-                  .select({ start_date: s.festival.start_date, end_date: s.festival.end_date })
+            : db
+                  .selectDistinct({ festival_id: s.purchase_type.festival_id })
                   .from(s.purchase)
                   .innerJoin(
                       s.purchase_type,
                       eq(s.purchase.purchase_type_id, s.purchase_type.purchase_type_id),
                   )
-                  .innerJoin(s.festival, eq(s.purchase_type.festival_id, s.festival.festival_id))
                   .where(
                       and(
                           eq(s.purchase.owned_by_account_id, viewerAccountId),
                           eq(s.purchase_type.is_attendance_ticket, true),
                       ),
-                  )
+                  ),
+    ])
+    const heldIds = new Set(held.map((h) => h.festival_id))
+    // last festival's attendees can already see what's planned for the next one
+    const forTicketHolders = (start: Date | string) => {
+        const festival = festivalOf(start, festivals)
+        const previous = festival && festivals[festivals.indexOf(festival) - 1]
+        return (
+            festival != null &&
+            (heldIds.has(festival.festival_id) ||
+                (previous != null && heldIds.has(previous.festival_id)))
+        )
+    }
     const result = await db.execute<EventRow>(sql`
       SELECT * FROM
       (
@@ -95,7 +114,7 @@ export async function getAllEvents(
         (e) =>
             e.public ||
             e.created_by_account_id === viewerAccountId ||
-            festivalOf(e.start_datetime, ticketFestivals) != null,
+            forTicketHolders(e.start_datetime),
     )
 
     return visible.map(({ bookmarks, ...e }) => ({

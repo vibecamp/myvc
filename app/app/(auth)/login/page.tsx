@@ -49,6 +49,7 @@ export default function LoginPage() {
 
     return (
         <AuthForm
+            isSignedOutOnly
             onSubmit={form.handleSubmit}
             submitting={busy}
             submitLabel={t('login.submit')}

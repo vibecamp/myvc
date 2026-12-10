@@ -77,6 +77,75 @@
     }
    }
   },
+  "public.account_achievement": {
+   "checkConstraints": {},
+   "columns": {
+    "account_id": {
+     "name": "account_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "achievement_id": {
+     "name": "achievement_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
+    },
+    "granted_at": {
+     "default": "now()",
+     "name": "granted_at",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    }
+   },
+   "compositePrimaryKeys": {
+    "account_achievement_pkey": {
+     "columns": [
+      "account_id",
+      "achievement_id"
+     ],
+     "name": "account_achievement_pkey"
+    }
+   },
+   "foreignKeys": {
+    "account_achievement_account_id_fkey": {
+     "columnsFrom": [
+      "account_id"
+     ],
+     "columnsTo": [
+      "account_id"
+     ],
+     "name": "account_achievement_account_id_fkey",
+     "onDelete": "cascade",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "account_achievement",
+     "tableTo": "account"
+    },
+    "account_achievement_achievement_id_fkey": {
+     "columnsFrom": [
+      "achievement_id"
+     ],
+     "columnsTo": [
+      "achievement_id"
+     ],
+     "name": "account_achievement_achievement_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "account_achievement",
+     "tableTo": "achievement"
+    }
+   },
+   "indexes": {},
+   "isRLSEnabled": false,
+   "name": "account_achievement",
+   "policies": {},
+   "schema": "",
+   "uniqueConstraints": {}
+  },
   "public.account_password_reset_secret": {
    "checkConstraints": {},
    "columns": {
@@ -153,6 +222,129 @@
    "policies": {},
    "schema": "",
    "uniqueConstraints": {}
+  },
+  "public.achievement": {
+   "checkConstraints": {
+    "achievement_achievement_id_check": {
+     "name": "achievement_achievement_id_check",
+     "value": "achievement_id ~ '^[a-z0-9_]+$'::text"
+    },
+    "achievement_description_check": {
+     "name": "achievement_description_check",
+     "value": "btrim(description) <> ''::text"
+    }
+   },
+   "columns": {
+    "achievement_id": {
+     "name": "achievement_id",
+     "notNull": true,
+     "primaryKey": true,
+     "type": "text"
+    },
+    "cutout_image_id": {
+     "name": "cutout_image_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "description": {
+     "name": "description",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
+    },
+    "everyone": {
+     "default": false,
+     "name": "everyone",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "boolean"
+    },
+    "festival_id": {
+     "name": "festival_id",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "image_id": {
+     "name": "image_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "sort_order": {
+     "name": "sort_order",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "integer"
+    }
+   },
+   "compositePrimaryKeys": {},
+   "foreignKeys": {
+    "achievement_cutout_image_id_fkey": {
+     "columnsFrom": [
+      "cutout_image_id"
+     ],
+     "columnsTo": [
+      "image_id"
+     ],
+     "name": "achievement_cutout_image_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "achievement",
+     "tableTo": "image"
+    },
+    "achievement_festival_id_fkey": {
+     "columnsFrom": [
+      "festival_id"
+     ],
+     "columnsTo": [
+      "festival_id"
+     ],
+     "name": "achievement_festival_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "achievement",
+     "tableTo": "festival"
+    },
+    "achievement_image_id_fkey": {
+     "columnsFrom": [
+      "image_id"
+     ],
+     "columnsTo": [
+      "image_id"
+     ],
+     "name": "achievement_image_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "achievement",
+     "tableTo": "image"
+    }
+   },
+   "indexes": {},
+   "isRLSEnabled": false,
+   "name": "achievement",
+   "policies": {},
+   "schema": "",
+   "uniqueConstraints": {
+    "achievement_festival_id_key": {
+     "columns": [
+      "festival_id"
+     ],
+     "name": "achievement_festival_id_key",
+     "nullsNotDistinct": false
+    },
+    "achievement_sort_order_key": {
+     "columns": [
+      "sort_order"
+     ],
+     "name": "achievement_sort_order_key",
+     "nullsNotDistinct": false
+    }
+   }
   },
   "public.age_range": {
    "checkConstraints": {},
@@ -2386,6 +2578,109 @@
    "indexes": {},
    "isRLSEnabled": false,
    "name": "map",
+   "policies": {},
+   "schema": "",
+   "uniqueConstraints": {}
+  },
+  "public.profile": {
+   "checkConstraints": {
+    "profile_bio_check": {
+     "name": "profile_bio_check",
+     "value": "(bio IS NULL) OR (btrim(bio) <> ''::text)"
+    },
+    "profile_visibility_check": {
+     "name": "profile_visibility_check",
+     "value": "visibility = ANY (ARRAY['private'::text, 'ticket_holders'::text, 'public'::text])"
+    }
+   },
+   "columns": {
+    "account_id": {
+     "name": "account_id",
+     "notNull": true,
+     "primaryKey": true,
+     "type": "uuid"
+    },
+    "bio": {
+     "name": "bio",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
+    },
+    "highlighted_achievement_id": {
+     "name": "highlighted_achievement_id",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
+    },
+    "photo_image_id": {
+     "name": "photo_image_id",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "updated_at": {
+     "default": "now()",
+     "name": "updated_at",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
+    "visibility": {
+     "default": "'public'",
+     "name": "visibility",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
+    }
+   },
+   "compositePrimaryKeys": {},
+   "foreignKeys": {
+    "profile_account_id_fkey": {
+     "columnsFrom": [
+      "account_id"
+     ],
+     "columnsTo": [
+      "account_id"
+     ],
+     "name": "profile_account_id_fkey",
+     "onDelete": "cascade",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "profile",
+     "tableTo": "account"
+    },
+    "profile_highlighted_achievement_id_fkey": {
+     "columnsFrom": [
+      "highlighted_achievement_id"
+     ],
+     "columnsTo": [
+      "achievement_id"
+     ],
+     "name": "profile_highlighted_achievement_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "profile",
+     "tableTo": "achievement"
+    },
+    "profile_photo_image_id_fkey": {
+     "columnsFrom": [
+      "photo_image_id"
+     ],
+     "columnsTo": [
+      "image_id"
+     ],
+     "name": "profile_photo_image_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "profile",
+     "tableTo": "image"
+    }
+   },
+   "indexes": {},
+   "isRLSEnabled": false,
+   "name": "profile",
    "policies": {},
    "schema": "",
    "uniqueConstraints": {}

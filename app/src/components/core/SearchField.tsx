@@ -41,7 +41,7 @@ export default function SearchField({ search, className, hidden }: Props) {
                     onClick={search.filter.onClick}
                 >
                     <Icon name='filter_list' fill={search.filter.active ? 1 : 0} />
-                    {search.filter.active && <span className='badge-dot' />}
+                    {search.filter.active && <span className='filter-dot' />}
                 </button>
             )}
         </div>

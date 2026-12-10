@@ -1,12 +1,12 @@
 import { jsonParse, PASSWORD_RESET_SECRET_KEY } from '@/lib/misc'
 import {
-    ACCOUNT_PATH,
     buyTicketsPath,
     DEFAULT_PATH,
     eventPath,
     MAP_PATH,
     RESET_PASSWORD_PATH,
     SCHEDULE_PATH,
+    SETTINGS_PATH,
     TICKETS_PATH,
 } from '@/lib/routes'
 
@@ -14,7 +14,7 @@ const VIEW_PATHS: Readonly<Record<string, string>> = {
     Tickets: TICKETS_PATH,
     Events: SCHEDULE_PATH,
     Map: MAP_PATH,
-    Account: ACCOUNT_PATH,
+    Account: SETTINGS_PATH,
 }
 
 export const EVENTS_FILTERS = ['All', 'Bookmarks', 'Mine', 'Past'] as const

@@ -1,0 +1,25 @@
+// dark styles apply when Dark is chosen, or on System (the default) when the device is set to dark
+
+@mixin dark-root {
+    &[data-theme='dark'] {
+        @content;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        &:not([data-theme='light']) {
+            @content;
+        }
+    }
+}
+
+@mixin dark {
+    :root[data-theme='dark'] & {
+        @content;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) & {
+            @content;
+        }
+    }
+}

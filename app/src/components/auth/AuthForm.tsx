@@ -3,7 +3,7 @@
 import type { FormEvent, ReactNode } from 'react'
 import { t } from '@/copy/t'
 import { SUPPORT_EMAIL_HREF } from '@/lib/routes'
-import { fillNodes } from '@/lib/ui'
+import { classNames, fillNodes } from '@/lib/ui'
 import Button from '../core/Button'
 import ErrorMessage from '../core/ErrorMessage'
 import Stripes from '../core/Stripes'
@@ -16,6 +16,7 @@ type Props = {
     error: string | undefined
     notice?: string
     links?: ReactNode
+    isSignedOutOnly?: boolean
     children: ReactNode
 }
 
@@ -27,12 +28,13 @@ export default function AuthForm({
     error,
     notice,
     links,
+    isSignedOutOnly,
     children,
 }: Props) {
     return (
         <>
             <Stripes position='top-left' />
-            <div className='page centered'>
+            <div className={classNames('page centered', isSignedOutOnly && 'signed-out-only')}>
                 <form className='auth-card' onSubmit={onSubmit} noValidate>
                     {/* biome-ignore lint/performance/noImgElement: the logo is sized by CSS, no layout shift to optimise */}
                     <img src='/vibecamp.png' className='logo' alt={t('login.logoAlt')} />

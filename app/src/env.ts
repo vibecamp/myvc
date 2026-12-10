@@ -22,6 +22,11 @@ const schema = z.object({
         .transform((v) => (v ? v : undefined)),
     AV_NEEDS_EMAIL: z.email(),
 
+    SPACES_ENDPOINT: z.url().default('https://nyc3.digitaloceanspaces.com'),
+    SPACES_BUCKET: z.string().default('vibecamp-prod-myvc'),
+    SPACES_ACCESS_KEY_ID: z.string().min(1),
+    SPACES_SECRET_ACCESS_KEY: z.string().min(1),
+
     TZ: z.literal('UTC'),
 })
 

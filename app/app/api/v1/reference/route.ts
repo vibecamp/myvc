@@ -12,10 +12,9 @@ export const { GET } = defineRoute({
     method: 'get',
     requireAuth: false,
     handler: async () => {
-        const [festivals, age_ranges, locations, location_categories, images, maps] =
+        const [festivals, locations, location_categories, images, maps, achievements] =
             await Promise.all([
                 db.select().from(s.festival),
-                db.select().from(s.age_range),
                 db.select().from(s.location),
                 db.select().from(s.location_category).orderBy(s.location_category.sort_order),
                 db
@@ -29,13 +28,22 @@ export const { GET } = defineRoute({
                     .innerJoin(s.image, eq(s.image.image_id, s.map.image_id))
                     .orderBy(desc(s.map.created_at))
                     .limit(1),
+                db
+                    .select({
+                        achievement_id: s.achievement.achievement_id,
+                        description: s.achievement.description,
+                        image_id: s.achievement.image_id,
+                        cutout_image_id: s.achievement.cutout_image_id,
+                    })
+                    .from(s.achievement)
+                    .orderBy(s.achievement.sort_order),
             ])
         return [
             {
                 festivals,
-                age_ranges,
                 location_categories,
                 map: maps[0] ?? null,
+                achievements,
                 locations: locations.map((l) => ({
                     ...l,
                     images: images

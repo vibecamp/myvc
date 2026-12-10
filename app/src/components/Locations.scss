@@ -4,28 +4,6 @@
     font-weight: 400;
 }
 
-// sections rise in one after another rather than the page arriving as one block
-.page.location-page {
-    animation: none;
-
-    > * {
-        animation: rise-in calc(var(--motion-m) * 1.2) var(--motion-ease) both;
-    }
-
-    @for $i from 2 through 8 {
-        > :nth-child(#{$i}) {
-            animation-delay: ($i - 1) * 35ms;
-        }
-    }
-}
-
-@keyframes rise-in {
-    from {
-        opacity: 0;
-        transform: translateY(8px);
-    }
-}
-
 .location-title {
     display: flex;
     flex-direction: column;
@@ -119,7 +97,7 @@
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+        box-shadow: inset 0 0 0 1px var(--color-border);
         pointer-events: none;
     }
 }
@@ -159,4 +137,9 @@
 .location-unavailable {
     color: var(--color-tertiary);
     font-size: 13px;
+}
+
+.selected-location {
+    font-size: 16px;
+    font-weight: 500;
 }

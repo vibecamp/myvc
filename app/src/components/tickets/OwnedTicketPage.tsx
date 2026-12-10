@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import { useState } from 'react'
 import { fill } from '@/copy/fill'
 import { t } from '@/copy/t'
 import { useStore } from '@/hooks/useStore'
@@ -9,16 +10,22 @@ import { TICKETS_PATH } from '@/lib/routes'
 import type { OwnedTicket } from '@/server/tickets'
 import Icon from '../core/Icon'
 import InfoButton from '../core/InfoButton'
+import { useNav } from '../NavStack'
 import { usePageHeader } from '../PageHeader'
 import PageLoading from '../PageLoading'
+import GiftFlow from '../people/GiftFlow'
 import PurchaseFlow from './PurchaseFlow'
 import Ticket3D from './Ticket3D'
 
 export default function OwnedTicketPage({ view = 'detail' }: { view?: 'detail' | 'addons' }) {
     const { ticketId } = useParams<{ ticketId: string }>()
+    const { replace } = useNav()
+    const [gifting, setGifting] = useState<OwnedTicket>()
     const store = useStore()
     const owned = store.accountInfo.state.result?.owned_tickets
-    const ticket = owned?.find((p) => p.purchase_id === ticketId && p.is_attendance_ticket)
+    // once gifted it leaves your list, so keep showing it until we've navigated away
+    const ticket =
+        owned?.find((p) => p.purchase_id === ticketId && p.is_attendance_ticket) ?? gifting
 
     usePageHeader(view === 'detail' ? { title: ticket?.name ?? '' } : null)
 
@@ -60,6 +67,27 @@ export default function OwnedTicketPage({ view = 'detail' }: { view?: 'detail' |
                         <Icon name='chevron_right' />
                     </Link>
                 </div>
+            )}
+
+            {ticket.is_attendance_ticket && ticket.parent_purchase_id == null && (
+                <div className='list'>
+                    <button type='button' className='list-row' onClick={() => setGifting(ticket)}>
+                        <Icon name='gift' />
+                        <span className='row-text'>
+                            <span className='title'>{t('gift.button')}</span>
+                        </span>
+                        <Icon name='chevron_right' />
+                    </button>
+                </div>
+            )}
+
+            {gifting && (
+                <GiftFlow
+                    isOpen
+                    onClose={() => setGifting(undefined)}
+                    onGifted={() => replace(TICKETS_PATH)}
+                    ticket={ticket}
+                />
             )}
 
             {addons.length > 0 && (

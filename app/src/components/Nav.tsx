@@ -8,13 +8,13 @@ import useIsOffline from '@/hooks/useIsOffline'
 import { TAB_ROOTS, type Tab, tabOf } from '@/lib/nav'
 import { isGuestPath } from '@/lib/routes'
 import { classNames } from '@/lib/ui'
-import Icon, { type MaterialIconName } from './core/Icon'
+import Icon, { type IconName } from './core/Icon'
 import { useMembersOnly } from './LoginPrompt'
 import { useNav } from './NavStack'
 
 type NavTab = {
     readonly tab: Tab
-    readonly icon: MaterialIconName
+    readonly icon: IconName
     readonly label: string
 }
 
@@ -22,6 +22,7 @@ const NAV_TABS: readonly NavTab[] = [
     { tab: 'tickets', icon: 'confirmation_number', label: t('nav.tickets') },
     { tab: 'schedule', icon: 'calendar_today', label: t('nav.schedule') },
     { tab: 'map', icon: 'map', label: t('nav.map') },
+    { tab: 'people', icon: 'group', label: t('nav.people') },
 ]
 
 export default function Nav() {
