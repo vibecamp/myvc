@@ -619,6 +619,7 @@ export const profile = pgTable("profile", {
 	highlighted_achievement_id: text(),
 	photo_image_id: uuid(),
 	updated_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	photo_animated: boolean().default(false).notNull(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.account_id],

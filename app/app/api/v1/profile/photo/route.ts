@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { getJwtPayload } from '@/server/auth'
-import { allowUpload, MAX_UPLOAD_BYTES, UnsupportedImage } from '@/server/photos'
+import { allowUpload, type Crop, MAX_UPLOAD_BYTES, UnsupportedImage } from '@/server/photos'
 import { removeProfilePhoto, setProfilePhoto } from '@/server/profiles'
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +27,18 @@ async function readCapped(req: NextRequest, max: number): Promise<Buffer | null>
     }
 }
 
+// animations arrive uncropped, with the square that was picked in source pixels
+function cropFrom(req: NextRequest): Crop | undefined {
+    const params = req.nextUrl.searchParams
+    if (!params.has('size')) return undefined
+    const crop = {
+        x: Number(params.get('x')),
+        y: Number(params.get('y')),
+        size: Number(params.get('size')),
+    }
+    return Object.values(crop).every(Number.isFinite) && crop.size > 0 ? crop : undefined
+}
+
 export async function PUT(req: NextRequest) {
     const jwt = await getJwtPayload(req)
     if (!jwt) return reply(null, 401)
@@ -34,7 +46,10 @@ export async function PUT(req: NextRequest) {
     const upload = await readCapped(req, MAX_UPLOAD_BYTES)
     if (!upload) return reply(null, 413)
     try {
-        return reply({ image_id: await setProfilePhoto(jwt.account_id, upload) }, 200)
+        return reply(
+            { image_id: await setProfilePhoto(jwt.account_id, upload, cropFrom(req)) },
+            200,
+        )
     } catch (error) {
         if (error instanceof UnsupportedImage) return reply(null, 415)
         console.error('[PUT /api/v1/profile/photo]', error)

@@ -172,6 +172,8 @@ export type PersonJson = {
     achievements: string[]
     highlighted_achievement_id: string | null
     photo_image_id: string | null
+    // profile pages play the photo's animated version when this is set
+    photo_animated: boolean
     // only known for your own profile
     visibility: ProfileVisibility | null
     is_self: boolean

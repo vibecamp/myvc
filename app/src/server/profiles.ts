@@ -7,7 +7,8 @@ import * as s from '@/db/schema'
 import { invariant } from '@/lib/cart'
 import dayjs from '@/lib/dayjs'
 import { isValidTwitterHandle, normalizeTwitterHandle } from '@/lib/twitter'
-import { normalizePhoto, PHOTO_SIZE } from './photos'
+import { animationImageId } from '@/lib/routes'
+import { type Crop, normalizePhoto, PHOTO_SIZE } from './photos'
 import { deleteImage, storeImage } from './storage'
 
 const VISIBILITIES = ['private', 'ticket_holders', 'public'] as const satisfies ProfileVisibility[]
@@ -133,6 +134,7 @@ export async function getPeople(viewerAccountId?: string): Promise<PersonJson[]>
             bio: s.profile.bio,
             highlighted_achievement_id: s.profile.highlighted_achievement_id,
             photo_image_id: s.profile.photo_image_id,
+            photo_animated: s.profile.photo_animated,
         })
         .from(s.account)
         .leftJoin(s.profile, eq(s.profile.account_id, s.account.account_id))
@@ -161,6 +163,7 @@ export async function getPeople(viewerAccountId?: string): Promise<PersonJson[]>
                 achievements: own,
                 highlighted_achievement_id: highlighted,
                 photo_image_id: r.photo_image_id,
+                photo_animated: r.photo_animated ?? false,
                 visibility: isSelf ? r.visibility : null,
                 is_self: isSelf,
             }
@@ -311,10 +314,22 @@ export async function giftTicket(giverAccountId: string, input: unknown) {
     return null
 }
 
-export async function setProfilePhoto(accountId: string, upload: Uint8Array): Promise<string> {
-    const photo = await normalizePhoto(upload)
+export async function setProfilePhoto(
+    accountId: string,
+    upload: Uint8Array,
+    crop?: Crop,
+): Promise<string> {
+    const { still, animation } = await normalizePhoto(upload, crop)
     const imageId = randomUUID()
-    await storeImage(imageId, photo, 'image/webp')
+    const discardNew = () =>
+        Promise.all([deleteImage(imageId), deleteImage(animationImageId(imageId))]).catch(() => {})
+    try {
+        await storeImage(imageId, still, 'image/webp')
+        if (animation) await storeImage(animationImageId(imageId), animation, 'image/webp')
+    } catch (error) {
+        await discardNew()
+        throw error
+    }
     let previous: string | null
     try {
         previous = await db.transaction(async (tx) => {
@@ -322,7 +337,11 @@ export async function setProfilePhoto(accountId: string, upload: Uint8Array): Pr
             await tx
                 .insert(s.image)
                 .values({ image_id: imageId, width: PHOTO_SIZE, height: PHOTO_SIZE })
-            const values = { photo_image_id: imageId, updated_at: sql`now()` }
+            const values = {
+                photo_image_id: imageId,
+                photo_animated: animation != null,
+                updated_at: sql`now()`,
+            }
             await tx
                 .insert(s.profile)
                 .values({ account_id: accountId, ...values })
@@ -330,7 +349,7 @@ export async function setProfilePhoto(accountId: string, upload: Uint8Array): Pr
             return current
         })
     } catch (error) {
-        await deleteImage(imageId).catch(() => {})
+        await discardNew()
         throw error
     }
     if (previous) await discardPhoto(previous)
@@ -343,7 +362,7 @@ export async function removeProfilePhoto(accountId: string) {
         if (current) {
             await tx
                 .update(s.profile)
-                .set({ photo_image_id: null, updated_at: sql`now()` })
+                .set({ photo_image_id: null, photo_animated: false, updated_at: sql`now()` })
                 .where(eq(s.profile.account_id, accountId))
         }
         return current
@@ -371,6 +390,7 @@ async function discardPhoto(imageId: string) {
     try {
         await db.delete(s.image).where(eq(s.image.image_id, imageId))
         await deleteImage(imageId)
+        await deleteImage(animationImageId(imageId))
     } catch (error) {
         console.error('discarding replaced photo', imageId, error)
     }

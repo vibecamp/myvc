@@ -2612,6 +2612,13 @@
      "primaryKey": false,
      "type": "text"
     },
+    "photo_animated": {
+     "default": false,
+     "name": "photo_animated",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "boolean"
+    },
     "photo_image_id": {
      "name": "photo_image_id",
      "notNull": false,

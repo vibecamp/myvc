@@ -49,6 +49,11 @@
     }
 }
 
+// the wrapper stays out of the circle's grid, which centres the initials
+.avatar-circle picture {
+    display: contents;
+}
+
 .avatar-photo {
     position: absolute;
     inset: 0;
