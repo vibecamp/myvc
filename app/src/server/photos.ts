@@ -12,6 +12,7 @@ const ANIMATION_ENCODINGS = [
     { size: 240, quality: 60 },
 ] as const
 const MAX_ANIMATION_BYTES = 4 * 1024 * 1024
+const WEBP_MAX = 65535
 const UPLOADS_PER_HOUR = 10
 
 export class UnsupportedImage extends Error {}
@@ -53,7 +54,11 @@ export async function normalizePhoto(upload: Uint8Array, crop?: Crop): Promise<N
             MAX_FRAMES,
             Math.floor(MAX_ANIMATION_PIXELS / (width * height)),
         )
-        const delay = (meta.delay ?? []).slice(0, frames).map((d) => Math.max(20, d || 100))
+        const delay = (meta.delay ?? [])
+            .slice(0, frames)
+            .map((d) => Math.min(WEBP_MAX, Math.max(20, d || 100)))
+        // GIFs can ask for more repeats than WebP allows, which in practice means forever
+        const loop = (meta.loop ?? 0) > WEBP_MAX ? 0 : (meta.loop ?? 0)
         for (const { size, quality } of ANIMATION_ENCODINGS) {
             const data = await sharp(upload, {
                 animated: true,
@@ -62,7 +67,7 @@ export async function normalizePhoto(upload: Uint8Array, crop?: Crop): Promise<N
             })
                 .extract(region)
                 .resize(size, size)
-                .webp({ quality, loop: meta.loop ?? 0, delay: delay.length ? delay : undefined })
+                .webp({ quality, loop, delay: delay.length ? delay : undefined })
                 .toBuffer()
             if (data.length <= MAX_ANIMATION_BYTES) {
                 return { still: await still(upload, { page: 0 }, region), animation: data }
@@ -72,6 +77,8 @@ export async function normalizePhoto(upload: Uint8Array, crop?: Crop): Promise<N
         return { still: await still(upload, { page: 0 }, region), animation: null }
     } catch (error) {
         if (error instanceof UnsupportedImage) throw error
+        // most are bad files, but logging them keeps a processing bug from passing as one
+        console.warn('photo rejected:', error instanceof Error ? error.message : error)
         throw new UnsupportedImage()
     }
 }
