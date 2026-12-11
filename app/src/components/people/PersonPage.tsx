@@ -117,6 +117,7 @@ function PublicProfile({ person }: { person: PersonJson }) {
                     accountId={person.account_id}
                     highlightedAchievementId={person.highlighted_achievement_id}
                     photoImageId={person.photo_image_id}
+                    animated={person.photo_animated}
                     size='large'
                 />
                 <div className='person-heading'>
@@ -211,6 +212,7 @@ function OwnProfile({ person }: { person: PersonJson }) {
                             accountId={person.account_id}
                             highlightedAchievementId={highlight}
                             photoImageId={person.photo_image_id}
+                            animated={person.photo_animated}
                             size='large'
                             onCornerClick={
                                 achieved.length > 0

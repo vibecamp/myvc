@@ -9,12 +9,21 @@ import ErrorMessage from '../core/ErrorMessage'
 import Icon from '../core/Icon'
 import Modal from '../core/Modal'
 
-export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp'
+export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/gif'
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const OUTPUT_SIZE = 512
 const MAX_ZOOM = 4
 
-export type PhotoSource = { url: string; image: HTMLImageElement }
+// animations upload whole, so the server can crop every frame; stills are cropped here
+export type PhotoSource = { url: string; image: HTMLImageElement; animation: File | null }
+
+async function isAnimated(file: File): Promise<boolean> {
+    if (file.type === 'image/gif') return true
+    if (file.type !== 'image/webp') return false
+    // an animated WebP is the extended format with its animation flag set
+    const head = new Uint8Array(await file.slice(0, 21).arrayBuffer())
+    return String.fromCharCode(...head.slice(12, 16)) === 'VP8X' && ((head[20] ?? 0) & 0x02) !== 0
+}
 
 // checked before decoding, so an oversized or unreadable file never ties up the page
 export async function loadPhoto(file: File): Promise<PhotoSource | string> {
@@ -29,7 +38,7 @@ export async function loadPhoto(file: File): Promise<PhotoSource | string> {
         URL.revokeObjectURL(url)
         return t('photo.unsupported')
     }
-    return { url, image }
+    return { url, image, animation: (await isAnimated(file)) ? file : null }
 }
 
 export async function removePhoto(jwt: string | null | undefined): Promise<boolean> {
@@ -153,6 +162,37 @@ export default function PhotoCropper({
         if (!image || !size) return
         setBusy(true)
         setError(undefined)
+        const blob = source?.animation ?? (await render())
+        const crop = source?.animation ? cropInSource() : null
+        const res = blob
+            ? await fetch(`/api/v1/profile/photo${crop ? `?${new URLSearchParams(crop)}` : ''}`, {
+                  method: 'PUT',
+                  headers: {
+                      'Content-Type': blob.type,
+                      ...(store.jwt ? { Authorization: `Bearer ${store.jwt}` } : undefined),
+                  },
+                  body: blob,
+              }).catch(() => null)
+            : null
+        if (res?.ok) await store.people.load()
+        setBusy(false)
+        if (res?.ok) onClose()
+        else setError(DEFAULT_FORM_ERROR)
+    }
+
+    // the visible square, in the original's pixels
+    function cropInSource() {
+        if (!image) return null
+        const scale = image.naturalWidth / width
+        return {
+            x: String(Math.round(-((size - width) / 2 + view.x) * scale)),
+            y: String(Math.round(-((size - height) / 2 + view.y) * scale)),
+            size: String(Math.round(size * scale)),
+        }
+    }
+
+    async function render() {
+        if (!image) return null
         const canvas = document.createElement('canvas')
         canvas.width = OUTPUT_SIZE
         canvas.height = OUTPUT_SIZE
@@ -171,22 +211,8 @@ export default function PhotoCropper({
         const encode = (type: string, quality: number) =>
             new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
         // browsers that can't write WebP hand back a PNG instead, so JPEG is the fallback
-        let blob = await encode('image/webp', 0.9)
-        if (blob?.type !== 'image/webp') blob = await encode('image/jpeg', 0.92)
-        const res = blob
-            ? await fetch('/api/v1/profile/photo', {
-                  method: 'PUT',
-                  headers: {
-                      'Content-Type': blob.type,
-                      ...(store.jwt ? { Authorization: `Bearer ${store.jwt}` } : undefined),
-                  },
-                  body: blob,
-              }).catch(() => null)
-            : null
-        if (res?.ok) await store.people.load()
-        setBusy(false)
-        if (res?.ok) onClose()
-        else setError(DEFAULT_FORM_ERROR)
+        const blob = await encode('image/webp', 0.9)
+        return blob?.type === 'image/webp' ? blob : await encode('image/jpeg', 0.92)
     }
 
     return (

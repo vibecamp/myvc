@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import useImageReady from '@/hooks/useImageReady'
 import { useStore } from '@/hooks/useStore'
-import { imagePath } from '@/lib/routes'
+import { animationImageId, imagePath } from '@/lib/routes'
 import { classNames } from '@/lib/ui'
 import FadeInImage from '../core/FadeInImage'
 import Icon from '../core/Icon'
@@ -11,6 +11,8 @@ type Props = {
     accountId: string
     highlightedAchievementId?: string | null
     photoImageId?: string | null
+    // plays the photo's animated version, if it has one
+    animated?: boolean
     size?: 'small' | 'large'
     // makes the corner a button: the highlighted achievement, or a place to add one
     onCornerClick?: () => void
@@ -42,6 +44,7 @@ export default function Avatar({
     accountId,
     highlightedAchievementId,
     photoImageId,
+    animated,
     size = 'small',
     onCornerClick,
     cornerLabel,
@@ -70,9 +73,23 @@ export default function Avatar({
     const face = (
         <>
             {initialsOf(name)}
-            {photoImageId && (
-                <FadeInImage className='avatar-photo' src={imagePath(photoImageId)} alt='' />
-            )}
+            {photoImageId &&
+                (animated ? (
+                    <picture>
+                        <source
+                            media='(prefers-reduced-motion: no-preference)'
+                            srcSet={imagePath(animationImageId(photoImageId))}
+                            type='image/webp'
+                        />
+                        <FadeInImage
+                            className='avatar-photo'
+                            src={imagePath(photoImageId)}
+                            alt=''
+                        />
+                    </picture>
+                ) : (
+                    <FadeInImage className='avatar-photo' src={imagePath(photoImageId)} alt='' />
+                ))}
         </>
     )
     return (

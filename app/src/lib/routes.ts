@@ -29,6 +29,9 @@ const IMAGE_BASE_URL =
 export const imagePath = (imageId: string) =>
     `${IMAGE_BASE_URL}/images/${encodeURIComponent(imageId)}`
 
+// a photo's animated version sits beside its still in the bucket, under this name
+export const animationImageId = (photoImageId: string) => `${photoImageId}-animated`
+
 export const SUPPORT_EMAIL_HREF = `mailto:${t('login.supportEmailLinkText')}`
 export const TERMS_URL = 'https://vibe.camp/terms'
 export const DISCORD_URL = 'https://discord.gg/FnDCq3kXn4'

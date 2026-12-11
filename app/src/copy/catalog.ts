@@ -30,7 +30,8 @@ export const COPY = {
     'photo.remove': 'Remove photo',
     'photo.zoom': 'Zoom',
     'photo.tooLarge': 'That image is too large. Upload a maximum of 25 MB.',
-    'photo.unsupported': 'That image format is unsupported. Please upload a JPEG, PNG, or WebP.',
+    'photo.unsupported':
+        'That image format is unsupported. Please upload a JPEG, PNG, WebP, or GIF.',
     'profile.hosting': 'Upcoming events',
     'gift.button': 'Gift',
     'gift.chooseTicket': 'Choose ticket',
