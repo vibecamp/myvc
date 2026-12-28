@@ -1,15 +1,17 @@
 'use client'
 
 import { t } from '@/copy/t'
+import { isFirstLoad } from '@/hooks/usePromise'
 import { useStore } from '@/hooks/useStore'
 import PageLoading from '../PageLoading'
 import MapView from './MapView'
 
 export default function MapPage() {
     const store = useStore()
-    const { kind } = store.reference.state
+    const { state } = store.reference
 
-    if (kind !== 'result') return <PageLoading error={kind === 'error'} />
+    if (isFirstLoad(state)) return <PageLoading />
+    if (!state.result) return <PageLoading error />
     if (!store.map || !store.locations) {
         return (
             <div className='page centered'>

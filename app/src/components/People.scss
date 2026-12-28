@@ -289,8 +289,8 @@
     cursor: pointer;
 
     &:hover {
-        background: var(--color-background-3);
-        box-shadow: 0 0 0 3px var(--color-background-3);
+        background: var(--color-hover);
+        box-shadow: 0 0 0 3px var(--color-hover);
     }
 }
 
@@ -359,7 +359,7 @@ pre.inline-field .inline-display {
     }
 
     &:hover {
-        background: var(--color-background-3);
+        background: var(--color-hover);
     }
 
     // the N/A tile is the same rounded square that marks a choice, rather than a box inside it
@@ -446,7 +446,7 @@ pre.inline-field .inline-display {
         cursor: pointer;
 
         &:hover {
-            background: var(--color-background-3);
+            background: var(--color-hover);
         }
     }
 }

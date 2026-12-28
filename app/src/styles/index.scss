@@ -13,9 +13,13 @@
 @use '../components/core/Popover';
 @use '../components/core/Tooltip';
 @use '../components/core/RadioGroup';
+@use '../components/core/Radio';
 @use '../components/core/RowSelect';
+@use '../components/core/SegmentedControl';
+@use '../components/core/Select';
 @use '../components/core/Stripes';
 @use '../components/Shell';
+@use '../components/Admin';
 @use '../components/Tickets';
 @use '../components/Events';
 @use '../components/Map';
@@ -54,6 +58,9 @@ html {
     --color-background-1: white;
     --color-background-2: #fffae5;
     --color-background-3: #f1f1f1;
+    --color-placeholder: color-mix(in srgb, var(--color-primary) 66%, transparent);
+    --color-hover: color-mix(in srgb, var(--color-primary) 6%, transparent);
+    --color-pressed: color-mix(in srgb, var(--color-primary) 11%, transparent);
     --color-border: rgba(0, 0, 0, 0.14);
     --color-border-strong: rgba(0, 0, 0, 0.28);
 
@@ -75,6 +82,10 @@ html {
 
     --top-bar-height: 56px;
     --nav-height: 64px;
+    --offline-height: 0px;
+    --above-nav: calc(
+        var(--nav-height) + env(safe-area-inset-bottom) + var(--offline-height) + var(--space-4)
+    );
     --page-max: 48rem;
     --touch: 44px;
 
@@ -287,16 +298,16 @@ iframe {
         border-top: var(--controls-border);
     }
 
-    &:is(a, button) {
+    &:is(a, button, :has(> .row-link)):not(.dragging) {
         cursor: pointer;
         transition: background-color var(--motion-s) var(--motion-ease);
 
         &:hover {
-            background: color-mix(in srgb, var(--color-primary) 4%, var(--color-background-1));
+            background: var(--color-hover);
         }
 
         &:active {
-            background: color-mix(in srgb, var(--color-primary) 8%, var(--color-background-1));
+            background: var(--color-pressed);
         }
     }
 
@@ -319,6 +330,7 @@ iframe {
         gap: 2px;
 
         > .title {
+            overflow-wrap: anywhere;
             font-weight: 500;
         }
 
@@ -396,10 +408,10 @@ iframe {
 
 .toast {
     position: fixed;
-    left: 50%;
-    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-4));
+    inset: auto auto var(--above-nav) 50%;
+    margin: 0;
+    border: none;
     transform: translateX(-50%);
-    z-index: 30;
     max-width: calc(100% - 2rem);
     padding: 10px 18px;
     border-radius: 999px;

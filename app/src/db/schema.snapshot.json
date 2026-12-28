@@ -8,6 +8,24 @@
  "enums": {},
  "internal": {
   "tables": {
+   "application_form": {
+    "columns": {
+     "questions": {
+      "dimensions": 1,
+      "isArray": true,
+      "rawType": "text"
+     }
+    }
+   },
+   "application_response": {
+    "columns": {
+     "answers": {
+      "dimensions": 1,
+      "isArray": true,
+      "rawType": "text"
+     }
+    }
+   },
    "event": {
     "columns": {
      "tags": {
@@ -219,6 +237,86 @@
    },
    "isRLSEnabled": false,
    "name": "account_password_reset_secret",
+   "policies": {},
+   "schema": "",
+   "uniqueConstraints": {}
+  },
+  "public.account_role": {
+   "checkConstraints": {
+    "account_role_role_check": {
+     "name": "account_role_role_check",
+     "value": "role ~ '^[a-z_]+$'::text"
+    }
+   },
+   "columns": {
+    "account_id": {
+     "name": "account_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "granted_at": {
+     "default": "now()",
+     "name": "granted_at",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
+    "granted_by": {
+     "name": "granted_by",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "role": {
+     "name": "role",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
+    }
+   },
+   "compositePrimaryKeys": {
+    "account_role_pkey": {
+     "columns": [
+      "account_id",
+      "role"
+     ],
+     "name": "account_role_pkey"
+    }
+   },
+   "foreignKeys": {
+    "account_role_account_id_fkey": {
+     "columnsFrom": [
+      "account_id"
+     ],
+     "columnsTo": [
+      "account_id"
+     ],
+     "name": "account_role_account_id_fkey",
+     "onDelete": "cascade",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "account_role",
+     "tableTo": "account"
+    },
+    "account_role_granted_by_fkey": {
+     "columnsFrom": [
+      "granted_by"
+     ],
+     "columnsTo": [
+      "account_id"
+     ],
+     "name": "account_role_granted_by_fkey",
+     "onDelete": "set null",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "account_role",
+     "tableTo": "account"
+    }
+   },
+   "indexes": {},
+   "isRLSEnabled": false,
+   "name": "account_role",
    "policies": {},
    "schema": "",
    "uniqueConstraints": {}
@@ -535,6 +633,207 @@
    "indexes": {},
    "isRLSEnabled": false,
    "name": "application",
+   "policies": {},
+   "schema": "",
+   "uniqueConstraints": {}
+  },
+  "public.application_form": {
+   "checkConstraints": {
+    "application_form_check": {
+     "name": "application_form_check",
+     "value": "(opens_at IS NULL) OR (closes_at IS NULL) OR (opens_at < closes_at)"
+    },
+    "application_form_title_check": {
+     "name": "application_form_title_check",
+     "value": "btrim(title) <> ''::text"
+    }
+   },
+   "columns": {
+    "application_form_id": {
+     "default": "gen_random_uuid()",
+     "name": "application_form_id",
+     "notNull": true,
+     "primaryKey": true,
+     "type": "uuid"
+    },
+    "closes_at": {
+     "name": "closes_at",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
+    "created_at": {
+     "default": "now()",
+     "name": "created_at",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
+    "description": {
+     "name": "description",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
+    },
+    "festival_id": {
+     "name": "festival_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "opens_at": {
+     "name": "opens_at",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
+    "published": {
+     "default": false,
+     "name": "published",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "boolean"
+    },
+    "questions": {
+     "name": "questions",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text[]"
+    },
+    "title": {
+     "name": "title",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
+    }
+   },
+   "compositePrimaryKeys": {},
+   "foreignKeys": {
+    "application_form_festival_id_fkey": {
+     "columnsFrom": [
+      "festival_id"
+     ],
+     "columnsTo": [
+      "festival_id"
+     ],
+     "name": "application_form_festival_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "application_form",
+     "tableTo": "festival"
+    }
+   },
+   "indexes": {},
+   "isRLSEnabled": false,
+   "name": "application_form",
+   "policies": {},
+   "schema": "",
+   "uniqueConstraints": {}
+  },
+  "public.application_response": {
+   "checkConstraints": {
+    "application_response_status_check": {
+     "name": "application_response_status_check",
+     "value": "status = ANY (ARRAY['pending'::text, 'approved'::text, 'declined'::text])"
+    }
+   },
+   "columns": {
+    "account_id": {
+     "name": "account_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "answers": {
+     "name": "answers",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text[]"
+    },
+    "application_form_id": {
+     "name": "application_form_id",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "created_at": {
+     "default": "now()",
+     "name": "created_at",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
+    "reviewed_by": {
+     "name": "reviewed_by",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "uuid"
+    },
+    "status": {
+     "default": "'pending'",
+     "name": "status",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
+    }
+   },
+   "compositePrimaryKeys": {
+    "application_response_pkey": {
+     "columns": [
+      "account_id",
+      "application_form_id"
+     ],
+     "name": "application_response_pkey"
+    }
+   },
+   "foreignKeys": {
+    "application_response_account_id_fkey": {
+     "columnsFrom": [
+      "account_id"
+     ],
+     "columnsTo": [
+      "account_id"
+     ],
+     "name": "application_response_account_id_fkey",
+     "onDelete": "cascade",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "application_response",
+     "tableTo": "account"
+    },
+    "application_response_application_form_id_fkey": {
+     "columnsFrom": [
+      "application_form_id"
+     ],
+     "columnsTo": [
+      "application_form_id"
+     ],
+     "name": "application_response_application_form_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "application_response",
+     "tableTo": "application_form"
+    },
+    "application_response_reviewed_by_fkey": {
+     "columnsFrom": [
+      "reviewed_by"
+     ],
+     "columnsTo": [
+      "account_id"
+     ],
+     "name": "application_response_reviewed_by_fkey",
+     "onDelete": "set null",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "application_response",
+     "tableTo": "account"
+    }
+   },
+   "indexes": {},
+   "isRLSEnabled": false,
+   "name": "application_response",
    "policies": {},
    "schema": "",
    "uniqueConstraints": {}
@@ -2906,6 +3205,10 @@
     "product_addon_cap": {
      "name": "product_addon_cap",
      "value": "(max_per_ticket IS NULL) OR (max_per_ticket > 0)"
+    },
+    "purchase_type_max_per_account_check": {
+     "name": "purchase_type_max_per_account_check",
+     "value": "(max_per_account IS NULL) OR (max_per_account > 0)"
     }
    },
    "columns": {
@@ -2978,6 +3281,12 @@
      "primaryKey": false,
      "type": "integer"
     },
+    "max_per_account": {
+     "name": "max_per_account",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "integer"
+    },
     "max_per_ticket": {
      "default": 1,
      "name": "max_per_ticket",
@@ -2996,6 +3305,12 @@
      "notNull": true,
      "primaryKey": true,
      "type": "text"
+    },
+    "required_application_form_id": {
+     "name": "required_application_form_id",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "uuid"
     },
     "sale_enabled": {
      "default": false,
@@ -3027,6 +3342,20 @@
      "schemaTo": "public",
      "tableFrom": "purchase_type",
      "tableTo": "festival"
+    },
+    "purchase_type_required_application_form_id_fkey": {
+     "columnsFrom": [
+      "required_application_form_id"
+     ],
+     "columnsTo": [
+      "application_form_id"
+     ],
+     "name": "purchase_type_required_application_form_id_fkey",
+     "onDelete": "no action",
+     "onUpdate": "no action",
+     "schemaTo": "public",
+     "tableFrom": "purchase_type",
+     "tableTo": "application_form"
     }
    },
    "indexes": {},

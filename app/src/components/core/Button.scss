@@ -20,13 +20,14 @@
     transition:
         background-color 0.12s ease-out,
         border-color 0.12s ease-out,
+        opacity 0.12s ease-out,
         transform 0.08s ease-out;
 
-    &:hover:not(:disabled) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
         border-color: var(--color-border-strong);
     }
 
-    &:active:not(:disabled) {
+    &:active:not(:disabled, [aria-disabled='true']) {
         transform: translateY(1px);
     }
 
@@ -35,7 +36,7 @@
         background: var(--color-accent-1);
         border-color: transparent;
 
-        &:hover:not(:disabled) {
+        &:hover:not(:disabled, [aria-disabled='true']) {
             background: var(--color-accent-1-strong);
         }
     }
@@ -58,6 +59,11 @@
     &.borderless {
         border-color: transparent;
         background: transparent;
+
+        &:hover:not(:disabled, [aria-disabled='true']) {
+            border-color: transparent;
+            background: var(--color-hover);
+        }
     }
 
     &.block {
@@ -69,8 +75,26 @@
         align-self: auto;
     }
 
-    &:disabled {
+    &:is(:disabled, [aria-disabled='true']) {
         cursor: default;
         opacity: 0.55;
+    }
+
+    // buttons beside a running one are only off for a moment, so they don't dim unless it drags on
+    &:disabled {
+        transition: opacity 0.12s ease-out 0.3s;
+    }
+
+    // the label stays in place unseen, so the button keeps its size
+    &.loading {
+        position: relative;
+        color: transparent;
+    }
+
+    > .button-dots {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
     }
 }

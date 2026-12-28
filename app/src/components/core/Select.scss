@@ -1,0 +1,219 @@
+.select {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    > .label {
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--color-tertiary);
+    }
+
+    &:focus-within > .label {
+        color: var(--color-accent-1-strong);
+    }
+}
+
+.select-trigger {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    width: 100%;
+    min-height: var(--touch);
+    padding: 10px 12px;
+    border: var(--controls-border);
+    border-radius: var(--radius-s);
+    background: var(--color-background-1);
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.4;
+    text-align: left;
+    cursor: pointer;
+    transition:
+        border-color 0.12s ease-out,
+        box-shadow 0.12s ease-out;
+
+    > .value {
+        min-width: 0;
+
+        > span {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        > .placeholder {
+            color: var(--color-placeholder);
+        }
+    }
+
+    // every choice stays readable, one to a line
+    .is-multiple > & > .value > span {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
+    > .icon {
+        flex-shrink: 0;
+        font-size: 20px;
+        color: var(--color-tertiary);
+        transform: rotate(90deg);
+        transition: transform var(--motion-s) var(--motion-ease);
+    }
+
+    &[aria-expanded='true'] > .icon {
+        transform: rotate(-90deg);
+    }
+
+    &:hover:not(:disabled) {
+        border-color: var(--color-border-strong);
+    }
+
+    &:is(:focus-visible, [aria-expanded='true']) {
+        outline: none;
+        border-color: var(--color-accent-1);
+        box-shadow: var(--focus-ring);
+    }
+
+    &:disabled {
+        opacity: 0.7;
+        background: var(--color-background-3);
+        cursor: default;
+    }
+
+    .is-title > & {
+        width: auto;
+        padding: 0;
+        border: none;
+        background: none;
+        font-size: 20px;
+        font-weight: 600;
+
+        &:is(:focus-visible, [aria-expanded='true']) {
+            box-shadow: none;
+        }
+
+        &:focus-visible {
+            border-radius: var(--radius-s);
+            box-shadow: var(--focus-ring);
+        }
+    }
+}
+
+.select-menu {
+    position: fixed;
+    inset: auto;
+    max-width: calc(100vw - 2 * var(--space-2));
+    padding: var(--space-1);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-m);
+    background: var(--color-background-1);
+    color: var(--color-primary);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+
+    > button {
+        appearance: none;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) fit-content(45%) 16px;
+        align-items: center;
+        gap: var(--space-3);
+        width: 100%;
+        min-height: var(--touch);
+        padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+        border: none;
+        border-radius: var(--radius-s);
+        background: none;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        overflow-wrap: anywhere;
+        cursor: pointer;
+
+        &.active {
+            background: var(--color-hover);
+        }
+
+        > .title {
+            order: -1;
+        }
+
+        > .note {
+            order: -1;
+            color: var(--color-tertiary);
+            font-size: 13px;
+            font-weight: 300;
+        }
+
+        > .check {
+            grid-column: 3;
+            height: 16px;
+        }
+
+        &[aria-selected='true'] {
+            font-weight: 500;
+
+            > .check {
+                background: var(--color-accent-1-strong);
+                mask: var(--icon-check) center / contain no-repeat;
+            }
+        }
+    }
+
+    // boxes to tick, since more than one can be picked
+    &.is-multiple > button {
+        grid-template-columns: var(--checkbox-size) minmax(0, 1fr) fit-content(45%);
+
+        > .check {
+            grid-column: 1;
+            order: -2;
+            display: grid;
+            place-content: center;
+            width: var(--checkbox-size);
+            height: var(--checkbox-size);
+            border: 2px solid var(--color-border-strong);
+            border-radius: 6px;
+        }
+
+        // a note goes under its title where there's no room beside it
+        @media (max-width: 640px) {
+            grid-template-columns: var(--checkbox-size) minmax(0, 1fr);
+            row-gap: 0;
+
+            > .check {
+                grid-row: 1 / span 2;
+            }
+
+            > .title:nth-last-child(1) {
+                grid-row: 1 / span 2;
+            }
+
+            > .note {
+                grid-column: 2;
+            }
+        }
+
+        &[aria-selected='true'] {
+            font-weight: inherit;
+
+            > .check {
+                border-color: var(--color-accent-1);
+                background: var(--color-accent-1);
+                mask: none;
+
+                &::after {
+                    content: '';
+                    width: 15px;
+                    height: 15px;
+                    background: var(--color-on-accent);
+                    mask: var(--icon-check) center / contain no-repeat;
+                }
+            }
+        }
+    }
+}

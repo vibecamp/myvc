@@ -18,6 +18,7 @@ import {
     type Intent,
     type NavState,
     normalizeUrl,
+    pathOf,
     type Screen,
     TAB_ROOTS,
     type Tab,
@@ -30,6 +31,8 @@ type ScreenState = {
     searchText?: string
     peopleSeed?: number
     peopleSearch?: string
+    festivalId?: string
+    adminTab?: string
 }
 
 type Nav = {
@@ -41,6 +44,8 @@ type Nav = {
     back: (options?: { skip?: (url: string) => boolean }) => void
     push: (href: string) => void
     replace: (href: string) => void
+    // the same screen under a new address, so it changes without any transition
+    rename: (href: string) => void
     reset: (href: string) => void
     leaveExcluded: (next: string) => void
     tabHref: (tab: Tab) => string
@@ -103,8 +108,16 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
 
     useLayoutEffect(() => {
         stateRef.current = state
-        document.documentElement.dataset.nav = state.direction
     }, [state])
+
+    // only when the page itself changes: a new value replays the entrance animation of what's on screen
+    const pagePath = pathOf(url)
+    const animated = useRef<string | null>(null)
+    useLayoutEffect(() => {
+        if (animated.current === pagePath) return
+        animated.current = pagePath
+        document.documentElement.dataset.nav = state.direction
+    }, [pagePath, state])
 
     const navigate = useCallback(
         (href: string, intent: Intent) => {
@@ -148,6 +161,7 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
         [router],
     )
     const replace = useCallback((href: string) => navigate(href, { kind: 'replace' }), [navigate])
+    const rename = useCallback((href: string) => navigate(href, { kind: 'rename' }), [navigate])
     const reset = useCallback((href: string) => navigate(href, { kind: 'reset' }), [navigate])
 
     const leaveExcluded = useCallback(
@@ -206,6 +220,7 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
             back,
             push,
             replace,
+            rename,
             reset,
             leaveExcluded,
             tabHref: (t) => state?.stacks[t]?.at(-1)?.url ?? TAB_ROOTS[t],
@@ -220,6 +235,7 @@ export function NavStackProvider({ children }: { children: ReactNode }) {
         getScreenState,
         leaveExcluded,
         replace,
+        rename,
         reselected,
         reset,
         selectTab,

@@ -484,6 +484,26 @@ export const purchase = pgTable("purchase", {
 	check("purchase_check", sql`(discount_cents >= 0) AND (discount_cents <= gross_price_cents)`),
 ]);
 
+export const application_form = pgTable("application_form", {
+	application_form_id: uuid().defaultRandom().primaryKey().notNull(),
+	festival_id: uuid().notNull(),
+	title: text().notNull(),
+	description: text(),
+	questions: text().array().notNull(),
+	published: boolean().default(false).notNull(),
+	opens_at: timestamp({ withTimezone: true, mode: 'string' }),
+	closes_at: timestamp({ withTimezone: true, mode: 'string' }),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	foreignKey({
+			columns: [table.festival_id],
+			foreignColumns: [festival.festival_id],
+			name: "application_form_festival_id_fkey"
+		}),
+	check("application_form_title_check", sql`btrim(title) <> ''::text`),
+	check("application_form_check", sql`(opens_at IS NULL) OR (closes_at IS NULL) OR (opens_at < closes_at)`),
+]);
+
 export const purchase_type = pgTable("purchase_type", {
 	purchase_type_id: text().primaryKey().notNull(),
 	price_in_cents: integer().notNull(),
@@ -501,13 +521,21 @@ export const purchase_type = pgTable("purchase_type", {
 	additional_info: text(),
 	max_per_ticket: integer().default(1),
 	cap_group: text(),
+	required_application_form_id: uuid(),
+	max_per_account: integer(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.festival_id],
 			foreignColumns: [festival.festival_id],
 			name: "purchase_type_festival_id_fkey"
 		}),
+	foreignKey({
+			columns: [table.required_application_form_id],
+			foreignColumns: [application_form.application_form_id],
+			name: "purchase_type_required_application_form_id_fkey"
+		}),
 	check("product_addon_cap", sql`(max_per_ticket IS NULL) OR (max_per_ticket > 0)`),
+	check("purchase_type_max_per_account_check", sql`(max_per_account IS NULL) OR (max_per_account > 0)`),
 ]);
 
 export const location_category = pgTable("location_category", {
@@ -638,6 +666,53 @@ export const profile = pgTable("profile", {
 		}),
 	check("profile_visibility_check", sql`visibility = ANY (ARRAY['private'::text, 'ticket_holders'::text, 'public'::text])`),
 	check("profile_bio_check", sql`(bio IS NULL) OR (btrim(bio) <> ''::text)`),
+]);
+
+export const account_role = pgTable("account_role", {
+	account_id: uuid().notNull(),
+	role: text().notNull(),
+	granted_by: uuid(),
+	granted_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	foreignKey({
+			columns: [table.account_id],
+			foreignColumns: [account.account_id],
+			name: "account_role_account_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.granted_by],
+			foreignColumns: [account.account_id],
+			name: "account_role_granted_by_fkey"
+		}).onDelete("set null"),
+	primaryKey({ columns: [table.account_id, table.role], name: "account_role_pkey"}),
+	check("account_role_role_check", sql`role ~ '^[a-z_]+$'::text`),
+]);
+
+export const application_response = pgTable("application_response", {
+	application_form_id: uuid().notNull(),
+	account_id: uuid().notNull(),
+	answers: text().array().notNull(),
+	status: text().default('pending').notNull(),
+	reviewed_by: uuid(),
+	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table): PgTableExtraConfigValue[] => [
+	foreignKey({
+			columns: [table.application_form_id],
+			foreignColumns: [application_form.application_form_id],
+			name: "application_response_application_form_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.account_id],
+			foreignColumns: [account.account_id],
+			name: "application_response_account_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.reviewed_by],
+			foreignColumns: [account.account_id],
+			name: "application_response_reviewed_by_fkey"
+		}).onDelete("set null"),
+	primaryKey({ columns: [table.account_id, table.application_form_id], name: "application_response_pkey"}),
+	check("application_response_status_check", sql`status = ANY (ARRAY['pending'::text, 'approved'::text, 'declined'::text])`),
 ]);
 
 export const purchase_type_addon = pgTable("purchase_type_addon", {

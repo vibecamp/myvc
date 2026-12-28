@@ -14,9 +14,7 @@
     color: var(--color-tertiary);
     vertical-align: middle;
     cursor: pointer;
-    transition:
-        color var(--motion-s) var(--motion-ease),
-        background-color var(--motion-s) var(--motion-ease);
+    transition: background-color var(--motion-s) var(--motion-ease);
 
     > svg {
         width: 18px;
@@ -24,7 +22,6 @@
     }
 
     &:hover {
-        color: var(--color-accent-1-strong);
-        background: var(--color-accent-1-soft);
+        background: var(--color-hover);
     }
 }

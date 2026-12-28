@@ -6,7 +6,15 @@ import { useEffect, useState } from 'react'
 import { t } from '@/copy/t'
 import useSettled from '@/hooks/useSettled'
 import { useStore } from '@/hooks/useStore'
-import { PEOPLE_PATH, personPath, SETTINGS_PATH, SUPPORT_EMAIL_HREF, TERMS_URL } from '@/lib/routes'
+import {
+    ADMIN_PATH,
+    APPLICATIONS_PATH,
+    PEOPLE_PATH,
+    personPath,
+    SETTINGS_PATH,
+    SUPPORT_EMAIL_HREF,
+    TERMS_URL,
+} from '@/lib/routes'
 import { classNames } from '@/lib/ui'
 import Icon from './core/Icon'
 import Modal from './core/Modal'
@@ -31,7 +39,9 @@ export default function TopBar() {
         setMenu(false)
     }, [pathname])
 
-    const email = store.accountInfo.state.result?.email_address
+    const account = store.accountInfo.state.result
+    const email = account?.email_address
+    const isAdmin = (account?.roles.length ?? 0) > 0
     const selfId = store.jwtPayload?.account_id
     const profileHref = selfId ? personPath(selfId) : PEOPLE_PATH
 
@@ -122,6 +132,30 @@ export default function TopBar() {
                                 <Icon name='settings' />
                                 {t('nav.settings')}
                             </Link>
+                            {(account?.applications.length ?? 0) > 0 && (
+                                <Link
+                                    href={APPLICATIONS_PATH}
+                                    className={
+                                        pathname.startsWith(APPLICATIONS_PATH)
+                                            ? 'active'
+                                            : undefined
+                                    }
+                                >
+                                    <Icon name='document' />
+                                    {t('nav.applications')}
+                                </Link>
+                            )}
+                            {isAdmin && (
+                                <Link
+                                    href={ADMIN_PATH}
+                                    className={
+                                        pathname.startsWith(ADMIN_PATH) ? 'active' : undefined
+                                    }
+                                >
+                                    <Icon name='shield' />
+                                    {t('nav.admin')}
+                                </Link>
+                            )}
                             <a href={SUPPORT_EMAIL_HREF}>
                                 <Icon name='mail' />
                                 {t('nav.help')}

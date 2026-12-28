@@ -13,6 +13,24 @@ const EVENTS_PATH = '/events'
 export const SETTINGS_PATH = '/settings'
 export const MAP_PATH = '/map'
 export const PEOPLE_PATH = '/people'
+export const ADMIN_PATH = '/admin'
+export const ADMIN_ROLES_PATH = `${ADMIN_PATH}/roles`
+export const ADMIN_APPLICATIONS_PATH = `${ADMIN_PATH}/applications`
+export const adminApplicationPath = (applicationId: string) =>
+    `${ADMIN_APPLICATIONS_PATH}/${encodeURIComponent(applicationId)}`
+export const adminResponsePath = (applicationId: string, accountId: string) =>
+    `${adminApplicationPath(applicationId)}/responses/${encodeURIComponent(accountId)}`
+export const ADMIN_ROLES_ADD_PATH = `${ADMIN_ROLES_PATH}/add`
+export const ADMIN_TICKETS_PATH = `${ADMIN_PATH}/tickets`
+export const adminTicketPath = (purchaseTypeId: string) =>
+    `${ADMIN_TICKETS_PATH}/${encodeURIComponent(purchaseTypeId)}`
+export const adminSupplyPath = (festivalId: string, name: string) =>
+    `${ADMIN_TICKETS_PATH}/supply/${encodeURIComponent(festivalId)}/${encodeURIComponent(name)}`
+export const adminRolesPath = (accountId: string) =>
+    `${ADMIN_ROLES_PATH}/${encodeURIComponent(accountId)}`
+export const APPLICATIONS_PATH = '/applications'
+export const applicationPath = (applicationId: string) =>
+    `${APPLICATIONS_PATH}/${encodeURIComponent(applicationId)}`
 export const NEW_EVENT_PATH = `${EVENTS_PATH}/new`
 export const CHECKOUT_RETURN_PATH = `${TICKETS_PATH}/checkout/return`
 

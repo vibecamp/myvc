@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 type UsePromiseResult<T> = {
     state: RequestState<T>
     load: () => Promise<T | undefined>
+    // refreshes the shared result for the next page without redrawing this one
+    preload: () => Promise<void>
 }
 
 type MutableRequestState<T> =
@@ -20,15 +22,25 @@ export const isFirstLoad = <T>(state: RequestState<T>) =>
 const IDLE_STATE = { kind: 'idle', result: undefined, error: undefined } as const
 const LOADING_STATE = { kind: 'loading', result: undefined, error: undefined } as const
 
+// results shared by pages that load the same thing, so moving between them starts with it already there
+const shared = new Map<string, unknown>()
+
+function startState<T>(cacheKey: string | undefined): RequestState<T> {
+    const result = cacheKey == null ? undefined : (shared.get(cacheKey) as T | undefined)
+    return result === undefined ? LOADING_STATE : { kind: 'loading', result, error: undefined }
+}
+
 export function usePromise<T>(
     fn: () => Promise<T> | T,
     deps: readonly unknown[],
-    { lazy }: { lazy?: boolean } = {},
+    { lazy, cacheKey }: { lazy?: boolean; cacheKey?: string } = {},
 ): UsePromiseResult<T> {
     // biome-ignore lint/correctness/useExhaustiveDependencies: the caller supplies the dependency list, exactly as with useCallback itself
     const request = useCallback(fn, deps)
 
-    const [state, setState] = useState<RequestState<T>>(lazy ? IDLE_STATE : LOADING_STATE)
+    const [state, setState] = useState<RequestState<T>>(() =>
+        lazy ? IDLE_STATE : startState(cacheKey),
+    )
 
     const [stateRequest, setStateRequest] = useState(() => request)
 
@@ -44,7 +56,9 @@ export function usePromise<T>(
 
         setStateRequest(() => request)
         setState((prev) =>
-            reloading ? { kind: 'loading', result: prev.result, error: undefined } : LOADING_STATE,
+            reloading
+                ? { kind: 'loading', result: prev.result, error: undefined }
+                : startState(lazy ? undefined : cacheKey),
         )
 
         const run = (async () => {
@@ -52,18 +66,33 @@ export function usePromise<T>(
                 const result = await request()
                 // a newer load replaced this one's result, so wait for it: once load() resolves, the state is current
                 if (thisRequestId !== latestRequestId.current) return latestLoad.current
-                setState({ kind: 'result', result, error: undefined })
+                // a reload that comes back empty has failed, so what's on screen stays
+                setState((prev) =>
+                    reloading && result == null && prev.result != null
+                        ? { kind: 'error', result: prev.result, error: undefined }
+                        : { kind: 'result', result, error: undefined },
+                )
+                if (cacheKey != null && result != null) shared.set(cacheKey, result)
                 return result
             } catch (error: unknown) {
                 if (thisRequestId !== latestRequestId.current) return latestLoad.current
-                setState({ kind: 'error', result: undefined, error })
+                setState((prev) => ({
+                    kind: 'error',
+                    result: reloading ? prev.result : undefined,
+                    error,
+                }))
                 console.error(error)
                 return undefined
             }
         })()
         latestLoad.current = run
         return run
-    }, [lazy, request])
+    }, [cacheKey, lazy, request])
+
+    const preload = useCallback(async () => {
+        const result = await request()
+        if (cacheKey != null && result != null) shared.set(cacheKey, result)
+    }, [cacheKey, request])
 
     useEffect(() => {
         if (!lazy) {
@@ -71,7 +100,8 @@ export function usePromise<T>(
         }
     }, [lazy, load])
 
-    const currentState: RequestState<T> = !lazy && stateRequest !== request ? LOADING_STATE : state
+    const currentState: RequestState<T> =
+        !lazy && stateRequest !== request ? startState(cacheKey) : state
 
-    return useMemo(() => ({ state: currentState, load }), [currentState, load])
+    return useMemo(() => ({ state: currentState, load, preload }), [currentState, load, preload])
 }

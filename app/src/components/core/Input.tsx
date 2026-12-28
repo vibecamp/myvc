@@ -6,7 +6,6 @@ import {
     type InputHTMLAttributes,
     useCallback,
     useId,
-    useLayoutEffect,
     useState,
 } from 'react'
 import { classNames } from '@/lib/ui'
@@ -14,9 +13,13 @@ import type { CommonFieldProps } from './_common'
 import ErrorMessage from './ErrorMessage'
 
 type Props = Omit<CommonFieldProps<string>, 'value'> & {
+    labelledBy?: string
+    prefix?: string
+    onFocus?: () => void
     placeholder?: string
     type?: HTMLInputTypeAttribute
     multiline?: boolean
+    maxLength?: number
     autoComplete?: InputHTMLAttributes<HTMLInputElement>['autoComplete']
     inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode']
     value: string | null
@@ -24,8 +27,11 @@ type Props = Omit<CommonFieldProps<string>, 'value'> & {
 
 export default function Input({
     label,
+    labelledBy,
+    prefix,
     value,
     onChange,
+    onFocus,
     onBlur,
     disabled,
     placeholder,
@@ -33,6 +39,7 @@ export default function Input({
     multiline,
     type,
     autoComplete,
+    maxLength,
     inputMode,
 }: Props) {
     const id = useId()
@@ -43,17 +50,11 @@ export default function Input({
         [onChange],
     )
 
-    const [textarea, setTextarea] = useState<HTMLTextAreaElement | null>(null)
-
-    useLayoutEffect(() => {
-        if (textarea) {
-            textarea.style.height = 'auto'
-            textarea.style.height = `${textarea.scrollHeight + 2}px`
-        }
-    }, [textarea])
-
     const [isFocused, setIsFocused] = useState(false)
-    const handleFocus = useCallback(() => setIsFocused(true), [])
+    const handleFocus = useCallback(() => {
+        setIsFocused(true)
+        onFocus?.()
+    }, [onFocus])
     const handleBlur = useCallback(() => {
         setIsFocused(false)
         onBlur?.()
@@ -63,11 +64,14 @@ export default function Input({
 
     const sharedProps = {
         id,
+        'aria-labelledby': labelledBy,
         value: value ?? '',
         onChange: handleChange,
         onFocus: handleFocus,
         onBlur: handleBlur,
         disabled,
+        maxLength,
+        'aria-invalid': !!error,
     }
 
     return (
@@ -77,6 +81,7 @@ export default function Input({
                 'input',
                 disabled && 'disabled',
                 multiline && 'multiline',
+                prefix && 'has-prefix',
                 !!error && 'hasError',
             )}
         >
@@ -86,11 +91,16 @@ export default function Input({
                 </div>
             )}
 
-            <div className='input-wrapper'>
+            <div className='input-wrapper' data-value={multiline ? value : undefined}>
+                {prefix && (
+                    <span className='prefix' aria-hidden>
+                        {prefix}
+                    </span>
+                )}
                 {showPlaceholder && <span className='placeholder'>{placeholder}</span>}
 
                 {multiline ? (
-                    <textarea {...sharedProps} ref={setTextarea} />
+                    <textarea {...sharedProps} />
                 ) : (
                     <input
                         {...sharedProps}

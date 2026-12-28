@@ -84,6 +84,7 @@
         > .product-name {
             font-weight: 500;
             font-size: 16px;
+            overflow-wrap: anywhere;
 
             > span {
                 white-space: nowrap;
@@ -119,16 +120,16 @@
         min-width: var(--touch);
     }
 
-    &.sold-out {
+    &.unavailable {
         position: relative;
 
-        > .sold-out-label {
+        > .unavailable-label {
             position: absolute;
             inset: 0;
             display: grid;
             place-items: center;
             background: color-mix(in srgb, var(--color-background-3) 85%, transparent);
-            font-size: 44px;
+            font-size: clamp(28px, 7vw, 36px);
             font-weight: 700;
             letter-spacing: 0.1em;
             color: color-mix(in srgb, var(--color-primary) 50%, transparent);
@@ -162,7 +163,7 @@
         }
 
         &:hover:not(:disabled) {
-            background: var(--color-accent-1-soft);
+            background: var(--color-hover);
         }
 
         &:disabled {
@@ -255,7 +256,7 @@
 .checkout-summary {
     border: var(--controls-border);
     border-radius: var(--radius-m);
-    background: var(--color-background-2);
+    background: var(--color-background-1);
     box-shadow: var(--shadow-2);
     display: flex;
     flex-direction: column;

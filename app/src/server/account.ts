@@ -6,9 +6,11 @@ import * as s from '@/db/schema'
 import type { Tables } from '@/db/types'
 import type { RouteResult, Status } from '@/lib/define-route'
 import { getEmailValidationError, getPasswordValidationError } from '@/lib/validation'
+import { myApplications } from './applications'
 import { authenticatePassword, createAccountJwt, hashAndSaltPassword } from './auth'
 import { passwordResetEmail, sendMail } from './mail'
 import { getOwnProfile } from './profiles'
+import { rolesOf } from './roles'
 import { ownedTickets } from './tickets'
 
 type AccountId = Tables['account']['account_id']
@@ -90,7 +92,11 @@ export async function getFullAccountInfo(
             ),
         ownedTickets(account_id),
     ])
-    const profile = await getOwnProfile(account_id)
+    const [profile, roles, applications] = await Promise.all([
+        getOwnProfile(account_id),
+        rolesOf(account_id),
+        myApplications(account_id),
+    ])
 
     const account = accounts[0]
     if (account == null) {
@@ -104,6 +110,8 @@ export async function getFullAccountInfo(
             owned_tickets,
             primary_attendee: attendees[0] ?? null,
             profile,
+            roles,
+            applications,
         },
         200,
     ]

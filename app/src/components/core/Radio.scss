@@ -1,0 +1,31 @@
+.radio {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: var(--checkbox-size);
+    height: var(--checkbox-size);
+    margin: 0;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+    cursor: inherit;
+    transition: border-color 0.12s ease-out;
+
+    &::after {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--color-accent-1);
+        transform: scale(0);
+        transition: transform 0.12s ease-out;
+    }
+
+    &:checked {
+        border-color: var(--color-accent-1);
+
+        &::after {
+            transform: scale(1);
+        }
+    }
+}
