@@ -19,6 +19,7 @@
     > .input-wrapper {
         position: relative;
 
+        > .prefix,
         > .placeholder,
         > input,
         > textarea {
@@ -28,13 +29,26 @@
             line-height: 1.4;
         }
 
+        // stands in for the field's own border, so this text sits exactly where typed text does
+        > .prefix,
+        > .placeholder {
+            border: 1px solid transparent;
+        }
+
+        > .prefix {
+            position: absolute;
+            inset: 0 auto 0 0;
+            color: var(--color-tertiary);
+            pointer-events: none;
+        }
+
         > .placeholder {
             position: absolute;
             inset: 0;
             display: flex;
             align-items: flex-start;
             gap: 6px;
-            color: var(--color-secondary);
+            color: var(--color-placeholder);
             pointer-events: none;
 
             > .icon {
@@ -67,8 +81,46 @@
             font-family: inherit;
         }
 
+        // an unseen copy of the text sets the height, so the field is always as tall as what's in it
+        &[data-value] {
+            display: grid;
+
+            &::after {
+                content: attr(data-value) ' ';
+                visibility: hidden;
+                padding: 10px 12px;
+                border: 1px solid transparent;
+                font-size: 16px;
+                font-weight: 300;
+                line-height: 1.4;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+                min-height: 66px;
+            }
+
+            > textarea,
+            &::after {
+                grid-area: 1 / 1;
+                min-width: 0;
+            }
+
+            > textarea {
+                overflow: hidden;
+                overflow-wrap: anywhere;
+            }
+        }
+
     }
 
+
+    &.has-prefix > .input-wrapper {
+        font-variant-numeric: tabular-nums;
+
+        > .placeholder,
+        > input {
+            padding-left: 26px;
+        }
+    }
 
     &.disabled .input-wrapper > :is(input, textarea) {
         opacity: 0.7;

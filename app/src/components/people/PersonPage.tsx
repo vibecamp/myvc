@@ -100,7 +100,7 @@ export default function PersonPage({ accountId }: { accountId: string }) {
     )
 }
 
-function TwitterLink({ handle }: { handle: string }) {
+export function TwitterLink({ handle }: { handle: string }) {
     return (
         <a href={twitterUrl(handle)} target='_blank' rel='noreferrer'>
             @{handle}

@@ -31,6 +31,8 @@ export type Product = {
     is_attendance_ticket: boolean
     sale_enabled: boolean
     hidden_from_ui: boolean
+    required_application_form_id: string | null
+    max_per_account: number | null
     available_from: string | null
     available_to: string | null
     max_per_ticket: number | null
@@ -100,10 +102,8 @@ export function parseCart(input: unknown): Cart {
 }
 export function contributionCents(value: string): number | null {
     if (value === '') return 0
-    if (!/^\d+(\.\d{0,2})?$/.test(value)) return null
-    const [whole, fraction = ''] = value.split('.')
-    const result = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-    return Number.isSafeInteger(result) && result <= 99_999_999 ? result : null
+    const cents = parseDollars(value)
+    return cents != null && cents <= 99_999_999 ? cents : null
 }
 export function quoteCart(
     cart: Cart,
@@ -260,4 +260,14 @@ export function quoteCart(
         discounted_ticket_count: discountedTickets,
         hash: '',
     }
+}
+
+export const money = (cents: number) =>
+    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
+
+// reads what someone types as an amount, like "500", "$1,250.50" or "0"
+export function parseDollars(text: string): number | null {
+    const clean = text.replace(/[$,\s]/g, '')
+    if (!/^(\d+(\.\d{0,2})?|\.\d{1,2})$/.test(clean)) return null
+    return Math.round(Number(clean) * 100)
 }

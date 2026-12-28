@@ -5,7 +5,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 're
 import { fill } from '@/copy/fill'
 import { t } from '@/copy/t'
 import { useStore } from '@/hooks/useStore'
-import { type Cart, contributionCents, type Product, type Quote } from '@/lib/cart'
+import { type Cart, contributionCents, money, type Product, type Quote } from '@/lib/cart'
 import { vibefetch } from '@/lib/fetch'
 import {
     buyTicketsPath,
@@ -21,14 +21,12 @@ import Icon from '../core/Icon'
 import InfoBlurb from '../core/InfoBlurb'
 import InfoButton from '../core/InfoButton'
 import Input from '../core/Input'
+import MoneyInput from '../core/MoneyInput'
 import { useMembersOnly } from '../LoginPrompt'
 import { useNav } from '../NavStack'
 import PageLoading from '../PageLoading'
 import CheckoutState from './CheckoutState'
 import Stepper from './Stepper'
-
-const money = (cents: number) =>
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
 
 const price = (cents: number) => (cents === 0 ? t('purchase.free') : money(cents))
 
@@ -284,13 +282,31 @@ export default function PurchaseFlow({
             </div>
         )
 
+    // a type tied to an application is only offered to people it approved; checkout enforces the same
+    const approved = new Set(
+        (store.accountInfo.state.result?.applications ?? [])
+            .filter((a) => a.status === 'approved')
+            .map((a) => a.application_id),
+    )
     const products = catalog.products
-        .filter((p) => p.available > 0 || p.sold_out)
+        .filter(
+            (p) =>
+                (p.available > 0 || p.sold_out) &&
+                (!p.required_application_form_id || approved.has(p.required_application_form_id)),
+        )
         .sort(
             (a, b) =>
                 a.sort_order - b.sort_order || a.purchase_type_id.localeCompare(b.purchase_type_id),
         )
     const productById = (id: string) => catalog.products.find((p) => p.purchase_type_id === id)
+    const perPersonLeft = (p: Product) =>
+        p.max_per_account == null
+            ? Number.POSITIVE_INFINITY
+            : Math.max(
+                  0,
+                  p.max_per_account -
+                      owned.filter((o) => o.purchase_type_id === p.purchase_type_id).length,
+              )
     const existing = ticketId ? owned.filter((a) => a.parent_purchase_id === ticketId) : []
     const bundles =
         cart.kind === 'tickets'
@@ -376,7 +392,12 @@ export default function PurchaseFlow({
                                     .map((p) => (
                                         <ProductRow
                                             product={p}
-                                            soldOut={p.sold_out}
+                                            unavailable={
+                                                p.sold_out
+                                                    ? t('purchase.soldOut')
+                                                    : perPersonLeft(p) === 0 &&
+                                                      t('purchase.limitReached')
+                                            }
                                             key={p.purchase_type_id}
                                         >
                                             <Stepper
@@ -387,7 +408,7 @@ export default function PurchaseFlow({
                                                             p.purchase_type_id,
                                                     ).length
                                                 }
-                                                max={Math.min(100, p.available)}
+                                                max={Math.min(100, p.available, perPersonLeft(p))}
                                                 onChange={(n) => changeCount(p.purchase_type_id, n)}
                                             />
                                         </ProductRow>
@@ -441,7 +462,7 @@ export default function PurchaseFlow({
                                         return (
                                             <ProductRow
                                                 product={p}
-                                                soldOut={p.sold_out}
+                                                unavailable={p.sold_out && t('purchase.soldOut')}
                                                 key={p.purchase_type_id}
                                             >
                                                 {p.max_per_ticket === 1 ? (
@@ -492,11 +513,9 @@ export default function PurchaseFlow({
                             />
                         )}
                         <div className='contribution-field'>
-                            <Input
+                            <MoneyInput
                                 label={t('purchase.contributionLabel')}
                                 value={contribution}
-                                inputMode='decimal'
-                                placeholder='0.00'
                                 error={contributionInvalid && t('purchase.invalidSelection')}
                                 onChange={(value) => {
                                     setContribution(value)
@@ -582,43 +601,46 @@ export default function PurchaseFlow({
 
 function ProductRow({
     product,
-    soldOut = false,
+    unavailable,
     children,
 }: {
     product: Product
-    soldOut?: boolean
+    unavailable?: string | false
     children?: React.ReactNode
 }) {
-    const words = product.description.split(' ')
-    const last = words.pop()
+    const name = product.description
+    // the end of the name holds the info button, but only as much as fits on any screen
+    const end = Math.max(name.lastIndexOf(' ') + 1, name.length - 16)
     return (
-        <div className={classNames('product-row', soldOut && 'sold-out')}>
+        <div className={classNames('product-row', unavailable && 'unavailable')}>
             <div className='product-info'>
                 <div className='product-name'>
-                    {words.length > 0 && `${words.join(' ')} `}
+                    {name.slice(0, end)}
                     <span>
-                        {last}
+                        {name.slice(end)}
                         <InfoButton
-                            name={product.description}
+                            name={name}
                             info={product.additional_info}
-                            disabled={soldOut}
+                            disabled={!!unavailable}
                         />
                     </span>
                 </div>
                 <div className='product-price'>
                     {price(product.price_in_cents)}
-                    {product.remaining !== null && !soldOut && !product.is_attendance_ticket && (
-                        <span className='remaining'>
-                            {fill(t('purchase.remaining'), { count: product.remaining })}
-                        </span>
-                    )}
+                    {product.remaining !== null &&
+                        !unavailable &&
+                        !product.is_attendance_ticket && (
+                            <span className='remaining'>
+                                {fill(t('purchase.remaining'), { count: product.remaining })}
+                            </span>
+                        )}
                 </div>
                 {product.details && (
                     <div className='product-details preserve-lines'>{product.details}</div>
                 )}
             </div>
             {children && <div className='product-control'>{children}</div>}
-            {soldOut && <div className='sold-out-label'>{t('purchase.soldOut')}</div>}
+            {unavailable && <div className='unavailable-label'>{unavailable}</div>}
         </div>
     )
 }

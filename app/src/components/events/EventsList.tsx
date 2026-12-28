@@ -123,7 +123,8 @@ export default function EventsList() {
     )
 
     if (loading) return <PageLoading />
-    if (store.accountInfo.state.kind === 'error') return <PageLoading error />
+    if (store.accountInfo.state.kind === 'error' && !store.accountInfo.state.result)
+        return <PageLoading error />
 
     return (
         <>
@@ -182,6 +183,7 @@ export default function EventsList() {
                                 <label key={option}>
                                     <input
                                         type='radio'
+                                        className='radio'
                                         name='event-filter'
                                         checked={filter === option}
                                         onChange={() => {
@@ -200,6 +202,7 @@ export default function EventsList() {
                                 <label key={String(option)}>
                                     <input
                                         type='radio'
+                                        className='radio'
                                         name='event-view'
                                         checked={compact === option}
                                         onChange={() => query({ compact: option ? '1' : null })}

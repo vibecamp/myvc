@@ -85,14 +85,20 @@ export default function PeopleList() {
     )
 }
 
-function PersonCard({ person }: { person: PersonJson }) {
+type CardPerson = Pick<
+    PersonJson,
+    'account_id' | 'name' | 'bio' | 'photo_image_id' | 'highlighted_achievement_id'
+> & { is_self?: boolean }
+
+export function PersonCard({ person, href }: { person: CardPerson; href?: string }) {
     const ref = useRef<HTMLAnchorElement>(null)
-    usePrefetchWhenVisible(ref, personPath(person.account_id))
+    const target = href ?? personPath(person.account_id)
+    usePrefetchWhenVisible(ref, target)
     return (
         <Link
             ref={ref}
             className={classNames('person-card', person.is_self && 'self')}
-            href={personPath(person.account_id)}
+            href={target}
         >
             <Avatar
                 name={person.name}

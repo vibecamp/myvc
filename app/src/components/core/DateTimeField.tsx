@@ -12,6 +12,7 @@ import ErrorMessage from './ErrorMessage'
 
 type Props = CommonFieldProps<Dayjs | null> & {
     min?: Maybe<Dayjs>
+    placeholder?: string
 }
 
 function dayjsToWallClockDate(d: Dayjs): Date {
@@ -38,6 +39,7 @@ export default function DateTimeField({
     disabled,
     error,
     min,
+    placeholder,
 }: Props) {
     const selected = useMemo(() => (value ? dayjsToWallClockDate(value) : null), [value])
     const minDate = useMemo(() => (min ? dayjsToWallClockDate(min) : undefined), [min])
@@ -69,6 +71,7 @@ export default function DateTimeField({
                 onChange={handleChange}
                 onBlur={onBlur}
                 disabled={disabled}
+                placeholderText={placeholder}
                 showTimeSelect
                 timeIntervals={15}
                 timeFormat='h:mmaa'
@@ -78,6 +81,8 @@ export default function DateTimeField({
                 maxTime={maxTime}
                 wrapperClassName='date-field-picker'
                 popperClassName='date-field-popper'
+                // placed against the screen, so a scrolling container like a modal can't cut it off
+                popperProps={{ strategy: 'fixed' }}
             />
 
             <ErrorMessage error={error} />

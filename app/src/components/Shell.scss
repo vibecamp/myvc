@@ -144,7 +144,7 @@
     transition: background-color 0.12s ease-out;
 
     &:hover {
-        background: var(--color-accent-1-soft);
+        background: var(--color-hover);
     }
 
     &:disabled {
@@ -205,6 +205,10 @@
     &.with-fab {
         padding-bottom: 112px;
     }
+}
+
+:root:has(.offline-banner:not(.hidden)) {
+    --offline-height: 24px;
 }
 
 .nav {
@@ -270,8 +274,9 @@
         bottom: 100%;
         left: 0;
         right: 0;
-        padding: 3px;
+        height: var(--offline-height);
         font-size: 12px;
+        line-height: var(--offline-height);
         text-align: center;
         background: var(--color-danger);
         color: var(--color-on-accent);
@@ -292,7 +297,7 @@
     position: fixed;
     z-index: 11;
     right: max(var(--space-4), env(safe-area-inset-right));
-    bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space-4));
+    bottom: var(--above-nav);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -408,12 +413,12 @@ dialog:not([open]) {
                 color: var(--color-secondary);
             }
 
-            &:hover,
-            &.active {
-                background: var(--color-accent-1-soft);
+            &:hover {
+                background: var(--color-hover);
             }
 
             &.active {
+                background: var(--color-accent-1-soft);
                 color: var(--color-accent-1-strong);
                 > .icon {
                     color: var(--color-accent-1-strong);
@@ -429,6 +434,10 @@ dialog:not([open]) {
 
 [data-nav='back'] .page {
     animation-name: page-in-back;
+}
+
+[data-nav='none'] .page {
+    animation: none;
 }
 
 // sections rise in one after another rather than the page arriving as one block
@@ -625,7 +634,6 @@ dialog:not([open]) {
         margin: var(--space-2) 0;
     }
 
-
     > label {
         display: flex;
         align-items: center;
@@ -636,37 +644,7 @@ dialog:not([open]) {
         cursor: pointer;
 
         &:hover {
-            background: var(--color-accent-1-soft);
-        }
-
-        > input[type='radio'] {
-            appearance: none;
-            width: 20px;
-            height: 20px;
-            flex-shrink: 0;
-            border-radius: 50%;
-            border: 2px solid var(--color-border-strong);
-            display: grid;
-            place-content: center;
-            margin: 0;
-            transition: border-color 0.12s ease-out;
-
-            &::after {
-                content: '';
-                width: 10px;
-                height: 10px;
-                border-radius: 50%;
-                background: var(--color-accent-1);
-                transform: scale(0);
-                transition: transform 0.12s ease-out;
-            }
-
-            &:checked {
-                border-color: var(--color-accent-1);
-                &::after {
-                    transform: scale(1);
-                }
-            }
+            background: var(--color-hover);
         }
     }
 }

@@ -29,6 +29,7 @@ function RadioGroup<T>({
                 <label key={String(option.value)}>
                     <input
                         type='radio'
+                        className='radio'
                         name={label}
                         value={String(option.value)}
                         onChange={() => onChange(option.value)}

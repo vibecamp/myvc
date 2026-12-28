@@ -1,5 +1,10 @@
 import { t } from '@/copy/t'
 import {
+    ADMIN_APPLICATIONS_PATH,
+    ADMIN_PATH,
+    ADMIN_ROLES_PATH,
+    ADMIN_TICKETS_PATH,
+    APPLICATIONS_PATH,
     CHECKOUT_RETURN_PATH,
     eventPath,
     FORGOT_PASSWORD_PATH,
@@ -13,7 +18,7 @@ import {
     TICKETS_PATH,
 } from './routes'
 
-export type Tab = 'tickets' | 'schedule' | 'map' | 'people' | 'settings'
+export type Tab = 'tickets' | 'schedule' | 'map' | 'people' | 'settings' | 'admin' | 'applications'
 
 export const TAB_ROOTS: Record<Tab, string> = {
     tickets: TICKETS_PATH,
@@ -21,6 +26,8 @@ export const TAB_ROOTS: Record<Tab, string> = {
     map: MAP_PATH,
     people: PEOPLE_PATH,
     settings: SETTINGS_PATH,
+    admin: ADMIN_PATH,
+    applications: APPLICATIONS_PATH,
 }
 
 export type Screen = { url: string; key: string }
@@ -32,12 +39,13 @@ export type NavState = {
     cursor: number
     stacks: Partial<Record<Tab, readonly Screen[]>>
     tab: Tab | undefined
-    direction: 'forward' | 'back' | 'same'
+    direction: 'forward' | 'back' | 'same' | 'none'
 }
 
 export type Intent =
     | { kind: 'traverse' }
     | { kind: 'replace' }
+    | { kind: 'rename' }
     | { kind: 'reset' }
     | { kind: 'tab'; tab: Tab }
     | { kind: 'pop'; stack: readonly Screen[] }
@@ -59,6 +67,8 @@ export function tabOf(pathname: string): Tab | undefined {
     if (root === MAP_PATH || root === '/locations') return 'map'
     if (root === PEOPLE_PATH) return 'people'
     if (root === SETTINGS_PATH) return 'settings'
+    if (root === ADMIN_PATH) return 'admin'
+    if (root === APPLICATIONS_PATH) return 'applications'
     return undefined
 }
 
@@ -94,6 +104,35 @@ export function screenInfo(pathname: string): { title: string; parent?: string }
     if (root === 'people')
         return second != null ? { title: '', parent: PEOPLE_PATH } : { title: t('nav.people') }
     if (root === 'settings') return { title: t('nav.settings') }
+    if (root === 'admin') {
+        if (second === 'roles' && third === 'add') {
+            return { title: t('admin.newTeamMember'), parent: ADMIN_ROLES_PATH }
+        }
+        if (second === 'roles' && third != null) {
+            return { title: t('admin.editRoles'), parent: ADMIN_ROLES_PATH }
+        }
+        if (second === 'roles') return { title: t('admin.roles'), parent: ADMIN_PATH }
+        if (second === 'applications' && third != null && fourth === 'responses') {
+            return { title: '', parent: `${ADMIN_APPLICATIONS_PATH}/${third}` }
+        }
+        if (second === 'applications' && third != null) {
+            return { title: '', parent: ADMIN_APPLICATIONS_PATH }
+        }
+        if (second === 'applications') return { title: t('admin.applications'), parent: ADMIN_PATH }
+        if (second === 'tickets' && third === 'supply') {
+            return { title: t('admin.supplyCap'), parent: ADMIN_TICKETS_PATH }
+        }
+        if (second === 'tickets' && third != null) {
+            return { title: t('admin.tickets'), parent: ADMIN_TICKETS_PATH }
+        }
+        if (second === 'tickets') return { title: t('admin.tickets'), parent: ADMIN_PATH }
+        return { title: t('nav.admin') }
+    }
+    if (root === 'applications') {
+        return second != null
+            ? { title: '', parent: APPLICATIONS_PATH }
+            : { title: t('nav.applications') }
+    }
     return { title: t('app.title') }
 }
 
@@ -169,7 +208,13 @@ function replace(
                 ? below
                 : [
                       ...below,
-                      { url, key: top && pathOf(top.url) === pathname ? top.key : makeKey() },
+                      {
+                          url,
+                          key:
+                              top && (intent?.kind === 'rename' || pathOf(top.url) === pathname)
+                                  ? top.key
+                                  : makeKey(),
+                      },
                   ]
     }
 
@@ -180,7 +225,7 @@ function replace(
         entries,
         stacks: withStack(state, tab, stack),
         tab,
-        direction: intent?.kind === 'pop' ? 'back' : 'same',
+        direction: intent?.kind === 'pop' ? 'back' : intent?.kind === 'rename' ? 'none' : 'same',
     }
 }
 
@@ -233,7 +278,6 @@ export function applyCommit(
 ): NavState {
     if (state == null) return fresh(url, makeKey)
     if (intent?.kind === 'traverse') return traverse(state, url, makeKey)
-    if (intent?.kind === 'replace' || intent?.kind === 'reset' || intent?.kind === 'pop')
-        return replace(state, url, intent, makeKey)
+    if (intent && intent.kind !== 'tab') return replace(state, url, intent, makeKey)
     return push(state, url, intent, makeKey)
 }

@@ -67,7 +67,7 @@
     }
 
     > a:hover {
-        background: var(--color-accent-1-soft);
+        background: var(--color-hover);
     }
 }
 
@@ -183,13 +183,12 @@
         }
     }
 
-    &:hover,
     &.active {
         color: var(--color-accent-1-strong);
     }
 
     &:hover > .action-icon {
-        background: var(--color-accent-1-soft);
+        background: var(--color-hover);
     }
 }
 

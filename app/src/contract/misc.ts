@@ -18,6 +18,8 @@ export type FullAccountInfo = Pick<Tables['account'], 'account_id' | 'email_addr
     owned_tickets: import('@/server/tickets').OwnedTicket[]
     primary_attendee: AttendeeInfo | null
     profile: import('./route-types').OwnProfile
+    roles: import('./route-types').Role[]
+    applications: import('./route-types').MyApplication[]
 }
 
 export type Maybe<T> = T | null | undefined

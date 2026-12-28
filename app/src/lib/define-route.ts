@@ -4,7 +4,7 @@ import type { Routes } from '@/contract/route-types'
 import { CartError } from '@/lib/cart'
 import { getJwtPayload } from '@/server/auth'
 
-export type Status = 200 | 409 | 400 | 401 | 404 | 429 | 500
+export type Status = 200 | 409 | 400 | 401 | 403 | 404 | 429 | 500
 
 export type RouteResult<TResponse> = readonly [TResponse | null, Status]
 

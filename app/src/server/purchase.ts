@@ -7,6 +7,7 @@ import { db } from '@/db'
 import * as s from '@/db/schema'
 import { env, usingStripeTestKey } from '@/env'
 import {
+    type Cart,
     CartError,
     type Catalog,
     type Discount,
@@ -15,6 +16,7 @@ import {
     type Quote,
     quoteCart,
 } from '@/lib/cart'
+import { approvedApplicationIds } from './applications'
 import { orderReceiptEmail, sendMail } from './mail'
 import { stripe } from './stripe'
 
@@ -78,7 +80,7 @@ export async function purchaseCatalog(): Promise<Catalog> {
         exclusions: exclusions.filter((r) =>
             products.some((p) => p.purchase_type_id === r.addon_a),
         ),
-        products: products.map(({ low_income_only: _, max_available, ...p }) => {
+        products: products.map(({ max_available, low_income_only: _, ...p }) => {
             const sold = products
                 .filter((q) =>
                     p.cap_group
@@ -185,9 +187,51 @@ export async function purchaseQuote(accountId: string | null, input: unknown) {
             addon_types: addons.map((p) => p.purchase_type_id),
         }
     }
+    await checkRestrictions(accountId, cart, catalog)
     const quote = quoteCart(cart, catalog, discount, target)
     quote.hash = createHash('sha256').update(JSON.stringify({ cart, quote })).digest('hex')
     return { cart, quote }
+}
+
+// a restricted type goes only to people approved in its application, and a ticket can cap how many one account holds
+async function checkRestrictions(accountId: string | null, cart: Cart, catalog: Catalog) {
+    const wanted = new Map<string, number>()
+    const add = (id: string, n: number) => wanted.set(id, (wanted.get(id) ?? 0) + n)
+    if (cart.kind === 'tickets') {
+        for (const ticket of cart.tickets) {
+            add(ticket.purchase_type_id, 1)
+            for (const addon of ticket.addons) add(addon.purchase_type_id, addon.quantity)
+        }
+    } else {
+        for (const addon of cart.addons) add(addon.purchase_type_id, addon.quantity)
+    }
+    const products = catalog.products.filter((p) => wanted.has(p.purchase_type_id))
+    const gated = products.filter((p) => p.required_application_form_id)
+    if (gated.length > 0) {
+        const approved = await approvedApplicationIds(accountId)
+        invariant(gated.every((p) => approved.has(p.required_application_form_id ?? '')))
+    }
+    const limited = products.filter((p) => p.is_attendance_ticket && p.max_per_account != null)
+    if (limited.length === 0) return
+    const owned = accountId
+        ? await db
+              .select({ id: s.purchase.purchase_type_id, total: sql<number>`count(*)::int` })
+              .from(s.purchase)
+              .where(
+                  and(
+                      eq(s.purchase.owned_by_account_id, accountId),
+                      inArray(
+                          s.purchase.purchase_type_id,
+                          limited.map((p) => p.purchase_type_id),
+                      ),
+                  ),
+              )
+              .groupBy(s.purchase.purchase_type_id)
+        : []
+    for (const p of limited) {
+        const held = owned.find((o) => o.id === p.purchase_type_id)?.total ?? 0
+        invariant(held + (wanted.get(p.purchase_type_id) ?? 0) <= (p.max_per_account ?? 0))
+    }
 }
 
 type Order = typeof s.checkout_order.$inferSelect
@@ -482,7 +526,7 @@ export async function reconcileSession(
             })
             .where(eq(s.checkout_order.checkout_order_id, id))
         const over = await tx.execute(
-            sql`select 1 from purchase_type pt join purchase p using (purchase_type_id) where p.checkout_order_id = ${id} and (pt.max_available < (select count(*) from purchase all_p join purchase_type all_t using (purchase_type_id) where all_t.purchase_type_id = pt.purchase_type_id or (all_t.cap_group = pt.cap_group and all_t.festival_id = pt.festival_id))) limit 1`,
+            sql`select 1 from purchase_type pt join purchase p using (purchase_type_id) where p.checkout_order_id = ${id} and (pt.max_available < (select count(*) from purchase all_p join purchase_type all_t using (purchase_type_id) where all_t.purchase_type_id = pt.purchase_type_id or (all_t.cap_group = pt.cap_group and all_t.festival_id = pt.festival_id)) or (pt.is_attendance_ticket and pt.max_per_account < (select count(*) from purchase own where own.purchase_type_id = pt.purchase_type_id and own.owned_by_account_id = ${order.account_id}))) limit 1`,
         )
         const codeOver = order.discount_code_id
             ? (

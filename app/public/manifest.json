@@ -3,7 +3,7 @@
     "short_name": "My Vibecamp",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "rgb(255, 250, 229)",
+    "background_color": "rgb(255, 255, 255)",
     "description": "Let's vibe, y'all",
     "icons": [
         {

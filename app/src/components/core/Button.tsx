@@ -1,9 +1,11 @@
 'use client'
 
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import useDelayed from '@/hooks/useDelayed'
 import { classNames } from '@/lib/ui'
 import type { CommonFieldProps } from './_common'
 import LoadingDots from './LoadingDots'
+import { useTooltip } from './Tooltip'
 
 export type ButtonStyleProps = {
     isPrimary?: boolean
@@ -43,29 +45,54 @@ type Props = ButtonStyleProps &
         onClick?: () => void
         isSubmit?: boolean
         isLoading?: boolean
+        // turns the button off but leaves it focusable, so anyone can find out why
+        disabledReason?: string | false
     }
 
 export default function Button(props: Props) {
     const { style, isSubmit, disabled, isLoading, onClick, isPrimary, isDanger, children } = props
+    const tooltip = useTooltip()
+    // most requests finish sooner than this, and swapping the label for a moment reads as a flash
+    const showDots = useDelayed(!!isLoading, 300)
+    const reason = !disabled && !isLoading && props.disabledReason
 
-    return (
+    const button = (
         <button
-            className={buttonClassName(props)}
+            className={classNames(buttonClassName(props), showDots && 'loading')}
             style={style}
-            type={isSubmit ? 'submit' : 'button'}
-            disabled={disabled || isLoading}
-            onClick={onClick}
+            type={isSubmit && !reason ? 'submit' : 'button'}
+            // a disabled button drops focus, so a loading one stays enabled and ignores presses
+            disabled={disabled && !isLoading}
+            aria-busy={isLoading || undefined}
+            {...(reason
+                ? {
+                      'aria-disabled': true,
+                      'aria-description': reason,
+                      ...tooltip.props(reason),
+                  }
+                : { onClick: isLoading ? (e: MouseEvent) => e.preventDefault() : onClick })}
         >
-            {isLoading ? (
-                <LoadingDots
-                    size={18}
-                    color={
-                        isPrimary || isDanger ? 'var(--color-on-accent)' : 'var(--color-primary)'
-                    }
-                />
-            ) : (
-                children
+            {children}
+            {showDots && (
+                <span className='button-dots'>
+                    <LoadingDots
+                        size={18}
+                        color={
+                            isPrimary
+                                ? 'var(--color-on-accent)'
+                                : isDanger
+                                  ? 'var(--color-danger)'
+                                  : 'var(--color-primary)'
+                        }
+                    />
+                </span>
             )}
         </button>
+    )
+    return (
+        <>
+            {button}
+            {reason && tooltip.element}
+        </>
     )
 }

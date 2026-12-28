@@ -1,0 +1,55 @@
+.segmented-control {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--segments), minmax(0, 1fr));
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border: var(--controls-border);
+    border-radius: var(--radius-m);
+    background: var(--color-background-3);
+    // sideways drags move the thumb, while the page still scrolls up and down
+    touch-action: pan-y;
+    user-select: none;
+
+    &::before {
+        content: '';
+        position: absolute;
+        inset: var(--space-1) auto var(--space-1) var(--space-1);
+        width: calc((100% - var(--space-1) * (var(--segments) + 1)) / var(--segments));
+        border-radius: var(--radius-s);
+        background: var(--color-background-1);
+        box-shadow: var(--shadow-1);
+        transform: translateX(calc(var(--at) * (100% + var(--space-1))));
+        transition: transform var(--motion-m) var(--motion-ease);
+    }
+
+    > button {
+        position: relative;
+        min-height: 36px;
+        padding: 0;
+        border: none;
+        border-radius: var(--radius-s);
+        background: none;
+        color: var(--color-tertiary);
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        transition: color var(--motion-s) var(--motion-ease);
+
+        &.selected {
+            color: var(--color-primary);
+        }
+    }
+
+    &.dragging {
+        cursor: grabbing;
+
+        &::before {
+            transition: none;
+        }
+
+        > button {
+            cursor: inherit;
+        }
+    }
+}

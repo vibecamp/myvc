@@ -40,12 +40,12 @@
         font-weight: 300;
         font-family: inherit;
         border-radius: 8px;
-        padding: 10px;
+        padding: 10px 12px;
 
         transition: border-color 0.1s ease-out;
 
         &::placeholder {
-            color: var(--color-secondary);
+            color: var(--color-placeholder);
         }
 
         &:focus {
@@ -71,7 +71,11 @@
 .date-field-popper {
     --focus-color: var(--color-accent-1);
 
-    z-index: 20;
+    // outranks the picker's own stylesheet, which would leave it under a floating bar
+    &.react-datepicker-popper {
+        z-index: 20;
+    }
+
     font-family: inherit;
     *, ::before, ::after {
         transition: none;
@@ -95,7 +99,7 @@
     }
 
     .react-datepicker__header {
-        background: var(--color-background-2);
+        background: var(--color-background-3);
         border-bottom: var(--controls-border);
     }
 
@@ -112,7 +116,7 @@
         color: var(--color-primary);
 
         &:hover {
-            background: var(--color-background-2);
+            background: var(--color-hover);
         }
     }
 
@@ -150,7 +154,7 @@
                     color: var(--color-primary);
 
                     &:hover {
-                        background: var(--color-background-2);
+                        background: var(--color-hover);
                     }
                 }
 
@@ -174,9 +178,20 @@
         border-color: var(--color-primary);
     }
 
-    .react-datepicker__triangle {
-        fill: var(--color-background-2);
+    @media (max-width: 360px) {
+        :is(.react-datepicker__day, .react-datepicker__day-name) {
+            width: 1.55rem;
+            margin-inline: 0.05rem;
+        }
+
+        .react-datepicker__month {
+            margin-inline: 2px;
+        }
+    }
+
+    &.react-datepicker-popper[data-placement] .react-datepicker__triangle {
+        fill: var(--color-background-3);
         stroke: var(--color-border-strong);
-        color: var(--color-background-2);
+        color: var(--color-background-3);
     }
 }
