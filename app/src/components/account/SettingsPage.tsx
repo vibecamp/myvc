@@ -1,13 +1,14 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { ProfileVisibility } from '@/contract/route-types'
 import { t } from '@/copy/t'
 import useForm, { fieldToProps } from '@/hooks/useForm'
 import { isFirstLoad } from '@/hooks/usePromise'
 import { useStore } from '@/hooks/useStore'
 import { vibefetch } from '@/lib/fetch'
+import { MAX_ADDRESS } from '@/lib/limits'
 import { SETTINGS_PATH } from '@/lib/routes'
 import { applyTheme, readTheme, type Theme } from '@/lib/theme'
 import { classNames, DEFAULT_FORM_ERROR } from '@/lib/ui'
@@ -20,6 +21,7 @@ import RadioGroup from '../core/RadioGroup'
 import { useNav } from '../NavStack'
 import PageLoading from '../PageLoading'
 import { useProfileChoices } from '../people/InlineEdit'
+import { useToast } from '../Toast'
 
 export default function SettingsPage() {
     const flash = useSearchParams().get('flash') === 'visibility'
@@ -55,23 +57,33 @@ function AccountSettings() {
 
     return (
         <>
-            <div className='credential-row'>
-                <div className='credential-text'>
-                    <span className='label'>{t('common.emailAddressLabel')}</span>
-                    <span className='value'>{accountInfo.email_address}</span>
+            <div className='list'>
+                <div className='list-row'>
+                    <span className='row-text'>
+                        <span className='title'>{t('common.emailAddressLabel')}</span>
+                        <span className='muted'>{accountInfo.email_address}</span>
+                    </span>
+                    <Button
+                        isCompact
+                        label={t('account.changeEmail')}
+                        onClick={() => setEditing('email')}
+                    >
+                        {t('common.change')}
+                    </Button>
                 </div>
-                <Button onClick={() => setEditing('email')} isCompact>
-                    {t('account.changeEmail')}
-                </Button>
-            </div>
-            <div className='credential-row'>
-                <div className='credential-text'>
-                    <span className='label'>{t('common.passwordLabel')}</span>
-                    <span className='value'>{t('account.passwordMask')}</span>
+                <div className='list-row'>
+                    <span className='row-text'>
+                        <span className='title'>{t('common.passwordLabel')}</span>
+                    </span>
+                    <Button
+                        isCompact
+                        label={t('account.changePassword')}
+                        onClick={() => setEditing('password')}
+                    >
+                        {t('common.change')}
+                    </Button>
                 </div>
-                <Button onClick={() => setEditing('password')} isCompact>
-                    {t('account.changePassword')}
-                </Button>
+                <AddressRow saved={accountInfo.address ?? ''} />
             </div>
 
             <Modal
@@ -93,24 +105,97 @@ function AccountSettings() {
     )
 }
 
+function AddressRow({ saved }: { saved: string }) {
+    const store = useStore()
+    const toast = useToast()
+    const [address, setAddress] = useState(saved)
+    const id = useId()
+
+    // the loaded account lags behind a save, so it can't tell whether there's something new to send
+    const sent = useRef(saved)
+
+    const save = async () => {
+        const next = address.trim()
+        const previous = sent.current
+        if (next === previous) return
+        sent.current = next
+        const res = await vibefetch(store.jwt, '/account/update-address', 'put', {
+            address: next,
+        }).catch(() => null)
+        if (res?.status !== 200) {
+            sent.current = previous
+            toast(DEFAULT_FORM_ERROR)
+            return
+        }
+        await store.accountInfo.load()
+    }
+
+    return (
+        <form
+            className='list-row address-row'
+            onSubmit={(e) => {
+                e.preventDefault()
+                void save()
+            }}
+        >
+            <span className='row-text'>
+                <span id={id} className='title'>
+                    {t('account.addressLabel')}
+                </span>
+                <span className='muted'>{t('account.addressPrompt')}</span>
+            </span>
+            <Input
+                labelledBy={id}
+                autoComplete='street-address'
+                maxLength={MAX_ADDRESS}
+                value={address}
+                onChange={setAddress}
+                onBlur={save}
+            />
+        </form>
+    )
+}
+
+// only the server knows the password, so one it turned down stays wrong until it's changed
+function useCurrentPassword() {
+    const [rejected, setRejected] = useState<string>()
+    return {
+        reject: setRejected,
+        validate: (password: string) => {
+            if (password === '') return t('validation.passwordRequired')
+            if (password === rejected) return t('validation.passwordIncorrect')
+        },
+    }
+}
+
 function EmailAddressEditor({ stopEditing }: { stopEditing: () => void }) {
     const store = useStore()
+    const toast = useToast()
+    const current = useCurrentPassword()
     const currentEmail = store.accountInfo.state.result?.email_address
 
     const form = useForm({
         initial: {
             emailAddress: currentEmail ?? '',
+            currentPassword: '',
         },
         validators: {
             emailAddress: getEmailValidationError,
+            currentPassword: current.validate,
         },
-        submit: async ({ emailAddress }) => {
+        submit: async ({ emailAddress, currentPassword }): Promise<undefined> => {
             const { status } = await vibefetch(store.jwt, '/account/update-email', 'put', {
+                current_password: currentPassword,
                 email_address: emailAddress,
             })
 
+            if (status === 403) {
+                current.reject(currentPassword)
+                return
+            }
             if (status !== 200) {
-                return DEFAULT_FORM_ERROR
+                toast(DEFAULT_FORM_ERROR)
+                return
             }
 
             await store.accountInfo.load()
@@ -127,6 +212,13 @@ function EmailAddressEditor({ stopEditing }: { stopEditing: () => void }) {
                 {...fieldToProps(form.fields.emailAddress)}
             />
 
+            <Input
+                label={t('account.currentPasswordLabel')}
+                type='password'
+                autoComplete='current-password'
+                {...fieldToProps(form.fields.currentPassword)}
+            />
+
             <Button
                 isSubmit
                 isPrimary
@@ -141,13 +233,17 @@ function EmailAddressEditor({ stopEditing }: { stopEditing: () => void }) {
 
 function PasswordEditor({ stopEditing }: { stopEditing: () => void }) {
     const store = useStore()
+    const toast = useToast()
+    const current = useCurrentPassword()
 
     const form = useForm({
         initial: {
+            currentPassword: '',
             password: '',
             passwordConfirmation: '',
         },
         validators: {
+            currentPassword: current.validate,
             password: getPasswordValidationError,
             passwordConfirmation: (passwordConfirmation, { password }) => {
                 if (password !== passwordConfirmation) {
@@ -155,22 +251,35 @@ function PasswordEditor({ stopEditing }: { stopEditing: () => void }) {
                 }
             },
         },
-        submit: async ({ password }) => {
+        submit: async ({ currentPassword, password }): Promise<undefined> => {
             const { status } = await vibefetch(store.jwt, '/account/update-password', 'put', {
+                current_password: currentPassword,
                 password,
             })
 
+            if (status === 403) {
+                current.reject(currentPassword)
+                return
+            }
             if (status !== 200) {
-                return DEFAULT_FORM_ERROR
+                toast(DEFAULT_FORM_ERROR)
+                return
             }
 
-            await store.accountInfo.load()
+            toast(t('common.saved'))
             stopEditing()
         },
     })
 
     return (
         <form onSubmit={form.handleSubmit} noValidate className='stack'>
+            <Input
+                label={t('account.currentPasswordLabel')}
+                type='password'
+                autoComplete='current-password'
+                {...fieldToProps(form.fields.currentPassword)}
+            />
+
             <Input
                 label={t('common.newPasswordLabel')}
                 type='password'

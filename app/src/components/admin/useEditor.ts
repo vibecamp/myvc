@@ -50,7 +50,7 @@ export function useEditor<D extends object>(
             v.attempt()
             requestAnimationFrame(() => {
                 const field = document.querySelector<HTMLElement>(
-                    '.admin-page :is([aria-invalid="true"], .date-field:has(.error-message.visible))',
+                    '.admin-page [aria-invalid="true"]',
                 )
                 field?.scrollIntoView({ block: 'center', behavior: 'smooth' })
                 field?.focus({ preventScroll: true })

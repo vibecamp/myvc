@@ -25,6 +25,7 @@ import { usePageScroll } from '../PageScroll'
 import { useToast } from '../Toast'
 import EventCard from './Event'
 import { filterEvents } from './filterEvents'
+import { formatStart } from './format'
 
 const isEventsFilter = (value: string | null): value is EventsFilter =>
     value != null && (EVENTS_FILTERS as readonly string[]).includes(value)
@@ -260,9 +261,7 @@ function CompactEvents({ events }: { events: readonly DayjsEvent[] }) {
             </div>
             {events.map((e) => (
                 <Link href={eventPath(e.event_id)} key={e.event_id} prefetch>
-                    <div className='time'>
-                        {e.start_datetime.format(t('events.compactTimeFormat'))}
-                    </div>
+                    <div className='time'>{formatStart(e)}</div>
                     <div className='name'>{e.name}</div>
                 </Link>
             ))}

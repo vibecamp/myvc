@@ -40,8 +40,10 @@ export const account = pgTable("account", {
 	password_salt: text(),
 	notes: text().default('\'').notNull(),
 	account_id: uuid().defaultRandom().primaryKey().notNull(),
+	address: text(),
 }, (table): PgTableExtraConfigValue[] => [
 	unique("account_email_address_key").on(table.email_address),
+	check("account_address_check", sql`btrim(address) <> ''::text`),
 ]);
 
 export const age_range = pgTable("age_range", {
@@ -216,6 +218,7 @@ export const festival_site = pgTable("festival_site", {
 	festival_site_name: text().notNull(),
 	location: point().notNull(),
 	festival_site_id: uuid().defaultRandom().primaryKey().notNull(),
+	time_zone: text().notNull(),
 }, (table): PgTableExtraConfigValue[] => [
 	unique("festival_site_festival_site_name_key").on(table.festival_site_name),
 ]);
@@ -407,8 +410,8 @@ export const ticket_badge = pgTable("ticket_badge", {
 export const event = pgTable("event", {
 	name: text().notNull(),
 	description: text().notNull(),
-	start_datetime: timestamp({ mode: 'string' }).notNull(),
-	end_datetime: timestamp({ mode: 'string' }),
+	start_datetime: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	end_datetime: timestamp({ withTimezone: true, mode: 'string' }),
 	event_id: uuid().defaultRandom().primaryKey().notNull(),
 	created_by_account_id: uuid().notNull(),
 	location_id: uuid().notNull(),
@@ -418,6 +421,7 @@ export const event = pgTable("event", {
 	tags: text().array().default(["RAY"]).notNull(),
 	av_needs: text(),
 	public: boolean().default(true).notNull(),
+	time_zone: text().notNull(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.created_by_account_id],
@@ -494,6 +498,7 @@ export const application_form = pgTable("application_form", {
 	opens_at: timestamp({ withTimezone: true, mode: 'string' }),
 	closes_at: timestamp({ withTimezone: true, mode: 'string' }),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	time_zone: text(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.festival_id],
@@ -502,6 +507,7 @@ export const application_form = pgTable("application_form", {
 		}),
 	check("application_form_title_check", sql`btrim(title) <> ''::text`),
 	check("application_form_check", sql`(opens_at IS NULL) OR (closes_at IS NULL) OR (opens_at < closes_at)`),
+	check("application_form_time_zone_check", sql`(time_zone IS NOT NULL) = ((opens_at IS NOT NULL) OR (closes_at IS NOT NULL))`),
 ]);
 
 export const purchase_type = pgTable("purchase_type", {
@@ -511,8 +517,8 @@ export const purchase_type = pgTable("purchase_type", {
 	description: text().notNull(),
 	festival_id: uuid().notNull(),
 	is_attendance_ticket: boolean().default(false).notNull(),
-	available_from: timestamp({ withTimezone: true, mode: 'string' }),
-	available_to: timestamp({ withTimezone: true, mode: 'string' }),
+	opens_at: timestamp({ withTimezone: true, mode: 'string' }),
+	closes_at: timestamp({ withTimezone: true, mode: 'string' }),
 	hidden_from_ui: boolean().default(false).notNull(),
 	low_income_only: boolean().default(false).notNull(),
 	sort_order: integer().default(0).notNull(),
@@ -523,6 +529,7 @@ export const purchase_type = pgTable("purchase_type", {
 	cap_group: text(),
 	required_application_form_id: uuid(),
 	max_per_account: integer(),
+	time_zone: text(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.festival_id],
@@ -536,6 +543,8 @@ export const purchase_type = pgTable("purchase_type", {
 		}),
 	check("product_addon_cap", sql`(max_per_ticket IS NULL) OR (max_per_ticket > 0)`),
 	check("purchase_type_max_per_account_check", sql`(max_per_account IS NULL) OR (max_per_account > 0)`),
+	check("purchase_type_window_check", sql`opens_at < closes_at`),
+	check("purchase_type_time_zone_check", sql`(time_zone IS NOT NULL) = ((opens_at IS NOT NULL) OR (closes_at IS NOT NULL))`),
 ]);
 
 export const location_category = pgTable("location_category", {

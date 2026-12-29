@@ -551,6 +551,23 @@ dialog:not([open]) {
     }
 }
 
+// an error always has its line here, so one appearing never resizes the modal
+.sheet .error-message {
+    height: 1lh;
+    max-height: none;
+    margin-top: 4px;
+    overflow: visible;
+}
+
+.sheet .stack > :is(.input, .select) {
+    margin-bottom: calc(-1 * var(--space-2));
+
+    // where the longest errors wrap, their second line needs the room
+    @media (max-width: 360px) {
+        margin-bottom: var(--space-1);
+    }
+}
+
 @keyframes sheet-in {
     from {
         transform: translateY(12px);

@@ -1,10 +1,9 @@
+import type { Festival } from '@/contract/route-types'
 import Select from '../core/Select'
 
-type Festival = { festival_id: string; festival_name: string }
-
-export default function FestivalPicker<F extends Festival>(props: {
-    festivals: readonly F[]
-    current: F
+export default function FestivalPicker(props: {
+    festivals: readonly Festival[]
+    current: Festival
     onPick: (festivalId: string) => void
 }) {
     const { festivals, current, onPick } = props
@@ -13,7 +12,9 @@ export default function FestivalPicker<F extends Festival>(props: {
         <Select
             isTitle
             value={current.festival_id}
-            options={festivals.map((f) => ({ id: f.festival_id, title: f.festival_name }))}
+            options={festivals
+                .map((f) => ({ id: f.festival_id, title: f.festival_name }))
+                .reverse()}
             onChange={onPick}
         />
     )

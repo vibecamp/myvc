@@ -48,9 +48,12 @@ const checkout = (tickets = 1) =>
     }).catch((error: unknown) => (error instanceof CartError ? error.code : error))
 
 it('sells a restricted ticket only to approved applicants, up to its limit per account', async () => {
-    await db
-        .insert(s.festival_site)
-        .values({ festival_site_id: siteId, festival_site_name: tag, location: [0, 0] })
+    await db.insert(s.festival_site).values({
+        festival_site_id: siteId,
+        festival_site_name: tag,
+        location: [0, 0],
+        time_zone: 'UTC',
+    })
     await db.insert(s.festival).values({
         festival_id: festivalId,
         festival_name: tag,

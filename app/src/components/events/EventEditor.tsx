@@ -1,23 +1,31 @@
 'use client'
 
-import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react'
+import { Fragment, type ReactNode, useRef, useState } from 'react'
 import { fill } from '@/copy/fill'
 import { t } from '@/copy/t'
 import type { Tables } from '@/db/types'
 import useBooleanState from '@/hooks/useBooleanState'
 import useForm, { fieldToProps } from '@/hooks/useForm'
 import { type DayjsEvent, useStore } from '@/hooks/useStore'
-import dayjs, { type Dayjs } from '@/lib/dayjs'
+import dayjs from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
-import { checkInProgressEventOverlap, festivalOf } from '@/lib/rules'
+import { emptyPeriod, inOrder, inZone, type Period } from '@/lib/period'
+import {
+    checkInProgressEventOverlap,
+    currentFestival,
+    festivalOf,
+    isDuring,
+    upcomingFestival,
+} from '@/lib/rules'
+import { toWallClock } from '@/lib/timeZones'
 import { DEFAULT_FORM_ERROR } from '@/lib/ui'
 import Button from '../core/Button'
 import Checkbox from '../core/Checkbox'
-import DateTimeField, { formatNoTimezone } from '../core/DateTimeField'
 import ErrorMessage from '../core/ErrorMessage'
 import InfoBlurb from '../core/InfoBlurb'
 import InfoButton from '../core/InfoButton'
 import Input from '../core/Input'
+import PeriodField from '../core/PeriodField'
 import RadioGroup from '../core/RadioGroup'
 import LocationFacts from '../locations/LocationFacts'
 import LocationPicker from '../locations/LocationPicker'
@@ -30,8 +38,7 @@ type InProgressEvent = {
     event_id: Tables['event']['event_id'] | undefined
     name: string
     description: string
-    start_datetime: Dayjs | null
-    end_datetime: Dayjs | null
+    when: Period
     location_id: Tables['location']['location_id'] | null
     tags: Tables['event']['tags']
     av_needs: string | null
@@ -106,8 +113,7 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                   event_id: undefined,
                   name: '',
                   description: '',
-                  start_datetime: null,
-                  end_datetime: null,
+                  when: emptyPeriod(currentFestival(festivals)?.time_zone ?? ''),
                   location_id: null,
                   tags: [],
                   av_needs: null,
@@ -117,13 +123,27 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                   event_id: eventBeingEdited.event_id,
                   name: eventBeingEdited.name,
                   description: eventBeingEdited.description,
-                  start_datetime: eventBeingEdited.start_datetime,
-                  end_datetime: eventBeingEdited.end_datetime,
+                  when: {
+                      start: eventBeingEdited.start_datetime.toISOString(),
+                      end: eventBeingEdited.end_datetime?.toISOString() ?? null,
+                      time_zone: eventBeingEdited.time_zone,
+                  },
                   location_id: eventBeingEdited.location_id,
                   tags: eventBeingEdited.tags,
                   av_needs: eventBeingEdited.av_needs,
                   public: eventBeingEdited.public,
               }
+
+    // until someone picks a zone, the times are written in that of the festival they land on
+    const [zoneChosen, setZoneChosen] = useState(eventBeingEdited !== 'new')
+    const inFestivalZone = (when: Period) => {
+        const landsOn = festivals?.find((f) => {
+            const { start } = inZone(when, f.time_zone)
+            return start && isDuring(f, start)
+        })
+        const festival = landsOn ?? currentFestival(festivals)
+        return festival ? inZone(when, festival.time_zone) : when
+    }
 
     const {
         state: confirmingOverlap,
@@ -152,15 +172,10 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                     return t('eventEditor.nameRequired')
                 }
             },
-            start_datetime: (val) => {
-                if (val == null) {
-                    return t('eventEditor.startRequired')
-                }
-            },
-            end_datetime: (val, { start_datetime }) => {
-                if (start_datetime != null && val != null && start_datetime >= val) {
-                    return t('eventEditor.endBeforeStart')
-                }
+            when: (when) => {
+                if (when.start == null) return t('eventEditor.startRequired')
+                if (!inOrder(when)) return t('eventEditor.endBeforeStart')
+                if (!when.time_zone) return t('validation.required')
             },
             location_id: (val) => {
                 if (val == null) {
@@ -174,15 +189,15 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                 }
             },
         },
-        submit: async ({ start_datetime, end_datetime, ...event }) => {
+        submit: async (event) => {
             if (overlappingEvents.length > 0 && !overlapConfirmed.current) {
                 openOverlapModal()
                 return
             }
             overlapConfirmed.current = false
 
-            const { location_id } = event
-            if (start_datetime == null || location_id == null) {
+            const { when, location_id, ...rest } = event
+            if (when.start == null || location_id == null) {
                 return
             }
 
@@ -191,11 +206,12 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
 
             const res = await vibefetch(store.jwt, '/event/save', 'post', {
                 event: {
-                    ...event,
+                    ...rest,
                     location_id,
                     av_needs,
-                    start_datetime: formatNoTimezone(start_datetime),
-                    end_datetime: formatNoTimezone(end_datetime) ?? null,
+                    start_datetime: when.start,
+                    end_datetime: when.end,
+                    time_zone: when.time_zone,
                 },
             })
             if (res.status === 400 && !event.public) {
@@ -211,16 +227,21 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
         },
     })
 
+    const { when } = inProgressEvent
+    const start_datetime = when.start ? dayjs(when.start) : null
+    const end_datetime = when.end ? dayjs(when.end) : null
+    const festival =
+        (start_datetime && festivalOf(start_datetime, festivals)) ?? upcomingFestival(festivals)
+    const suggestedDay = festival
+        ? dayjs.utc(festival.start_date)
+        : toWallClock(dayjs(), when.time_zone).startOf('day')
+
     const confirmOverlap = () => {
         overlapConfirmed.current = true
         closeOverlapModal()
         handleSubmit()
     }
 
-    const start = fields.start_datetime.value
-    const festival =
-        (start != null ? festivalOf(start, festivals) : undefined) ??
-        festivals?.find((f) => !f.end_date.isBefore(dayjs.utc(), 'day'))
     // the server also lets the previous festival's ticket holders in
     const previous = festival && festivals?.[festivals.indexOf(festival) - 1]
     const visibilityOptions: readonly { value: boolean; label: ReactNode }[] = [
@@ -250,12 +271,15 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
         ? locationsById.get(fields.location_id.value)
         : undefined
 
-    const overlappingEvents = useMemo(() => {
-        if (!inProgressEvent.start_datetime || !selected || selected.can_host_multiple_events) {
-            return []
-        }
-        return allEvents?.filter((e) => checkInProgressEventOverlap(inProgressEvent, e)) ?? []
-    }, [allEvents, inProgressEvent, selected])
+    const overlappingEvents =
+        !selected || selected.can_host_multiple_events
+            ? []
+            : (allEvents?.filter((e) =>
+                  checkInProgressEventOverlap(
+                      { ...inProgressEvent, start_datetime, end_datetime },
+                      e,
+                  ),
+              ) ?? [])
 
     return (
         <form onSubmit={handleSubmit} noValidate className='stack'>
@@ -272,17 +296,16 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                 {...fieldToProps(fields.description)}
             />
 
-            <DateTimeField
-                label={t('eventEditor.startLabel')}
+            <PeriodField
+                label={t('events.compactWhenHeading')}
                 disabled={submitting}
-                {...fieldToProps(fields.start_datetime)}
-            />
-
-            <DateTimeField
-                label={t('eventEditor.endLabel')}
-                disabled={submitting}
-                min={fields.start_datetime.value}
-                {...fieldToProps(fields.end_datetime)}
+                suggested={suggestedDay.add(12, 'hour')}
+                suggestedZone={festival?.time_zone}
+                {...fieldToProps(fields.when)}
+                onChange={(next, picked) => {
+                    if (picked) setZoneChosen(true)
+                    fields.when.set(picked || zoneChosen ? next : inFestivalZone(next))
+                }}
             />
 
             <LocationPicker

@@ -5,9 +5,9 @@ import { t } from '@/copy/t'
 import { useStore } from '@/hooks/useStore'
 import { DEFAULT_FORM_ERROR } from '@/lib/ui'
 import Button from '../core/Button'
-import ErrorMessage from '../core/ErrorMessage'
 import Icon from '../core/Icon'
 import Modal from '../core/Modal'
+import { useToast } from '../Toast'
 
 export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp,image/gif'
 const MAX_FILE_BYTES = 25 * 1024 * 1024
@@ -59,17 +59,16 @@ export default function PhotoCropper({
     onClose: () => void
 }) {
     const store = useStore()
+    const toast = useToast()
     const stage = useRef<HTMLDivElement>(null)
     const pointers = useRef(new Map<number, { x: number; y: number }>())
     const [size, setSize] = useState(0)
     const [view, setView] = useState<View>({ zoom: 1, x: 0, y: 0 })
     const [busy, setBusy] = useState(false)
-    const [error, setError] = useState<string>()
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: each newly picked photo starts centered and unzoomed
     useEffect(() => {
         setView({ zoom: 1, x: 0, y: 0 })
-        setError(undefined)
     }, [source])
 
     useEffect(() => {
@@ -161,7 +160,6 @@ export default function PhotoCropper({
     async function save() {
         if (!image || !size) return
         setBusy(true)
-        setError(undefined)
         const blob = source?.animation ?? (await render())
         const crop = source?.animation ? cropInSource() : null
         const res = blob
@@ -177,7 +175,7 @@ export default function PhotoCropper({
         if (res?.ok) await store.people.load()
         setBusy(false)
         if (res?.ok) onClose()
-        else setError(DEFAULT_FORM_ERROR)
+        else toast(DEFAULT_FORM_ERROR)
     }
 
     // the visible square, in the original's pixels
@@ -260,7 +258,6 @@ export default function PhotoCropper({
                         <Icon name='add' />
                     </label>
                     <div className='stack tight sheet-actions'>
-                        <ErrorMessage error={error} />
                         <Button isPrimary isLoading={busy} onClick={() => void save()}>
                             {t('common.save')}
                         </Button>

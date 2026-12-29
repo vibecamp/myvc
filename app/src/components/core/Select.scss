@@ -1,3 +1,5 @@
+@use '../../styles/control' as *;
+
 .select {
     display: flex;
     flex-direction: column;
@@ -16,26 +18,14 @@
 }
 
 .select-trigger {
-    appearance: none;
+    @include control;
+
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2);
     width: 100%;
-    min-height: var(--touch);
     padding: 10px 12px;
-    border: var(--controls-border);
-    border-radius: var(--radius-s);
-    background: var(--color-background-1);
-    color: var(--color-primary);
-    font: inherit;
-    font-size: 16px;
-    line-height: 1.4;
-    text-align: left;
-    cursor: pointer;
-    transition:
-        border-color 0.12s ease-out,
-        box-shadow 0.12s ease-out;
 
     > .value {
         min-width: 0;
@@ -68,22 +58,6 @@
 
     &[aria-expanded='true'] > .icon {
         transform: rotate(-90deg);
-    }
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-border-strong);
-    }
-
-    &:is(:focus-visible, [aria-expanded='true']) {
-        outline: none;
-        border-color: var(--color-accent-1);
-        box-shadow: var(--focus-ring);
-    }
-
-    &:disabled {
-        opacity: 0.7;
-        background: var(--color-background-3);
-        cursor: default;
     }
 
     .is-title > & {

@@ -2,8 +2,10 @@ import { fill } from '@/copy/fill'
 import { t } from '@/copy/t'
 import type { Tables } from '@/db/types'
 import { env } from '@/env'
+import dayjs from '@/lib/dayjs'
 import { escapeHtml, objectEntries } from '@/lib/misc'
 import { DISCORD_URL, TWITTER_URL } from '@/lib/routes'
+import { toWallClock, zoneAbbreviation } from '@/lib/timeZones'
 
 const FROM = `Vibecamp <support@${env.MAILGUN_DOMAIN}>`
 const REPLY_TO = 'support@vibe.camp'
@@ -46,14 +48,22 @@ export const avNeedsEmail = (
     event: {
         name: string
         description: string
-        start_datetime: Date
-        end_datetime: Date | null
+        start_datetime: string
+        end_datetime: string | null
+        time_zone: string
         av_needs: string
     },
     creator: { name: string | null; email_address: string },
     eventSiteName: string | null,
 ): Email => {
-    const fmtDate = (d: Date | null) => (d == null ? t('email.avNeeds.noDate') : d.toUTCString())
+    const fmtDate = (iso: string | null) => {
+        if (iso == null) return t('email.avNeeds.noDate')
+        const instant = dayjs.utc(iso)
+        const time = toWallClock(instant, event.time_zone).format(
+            t('events.dateTimeFormatOtherYear'),
+        )
+        return `${time} ${zoneAbbreviation(instant, event.time_zone)}`
+    }
     const bold = (line: string) => line.replace(/^([^:]+:)/, '<b>$1</b>')
 
     return {

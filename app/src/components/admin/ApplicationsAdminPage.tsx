@@ -7,9 +7,9 @@ import { fill } from '@/copy/fill'
 import { t } from '@/copy/t'
 import { useApplicationAdmin } from '@/hooks/useAdminData'
 import { useStore } from '@/hooks/useStore'
-import dayjs from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
 import { MAX_NAME } from '@/lib/limits'
+import { phaseOf } from '@/lib/period'
 import { adminApplicationPath } from '@/lib/routes'
 import Button from '../core/Button'
 import Icon from '../core/Icon'
@@ -24,8 +24,9 @@ import { useFestival } from './useFestival'
 
 export function applicationNote(a: AdminApplication) {
     if (!a.published) return null
-    if (a.closes_at && !dayjs(a.closes_at).isAfter(dayjs())) return 'closed'
-    return a.opens_at && dayjs(a.opens_at).isAfter(dayjs()) ? 'scheduled' : null
+    const phase = phaseOf(a.window)
+    if (phase === 'open') return null
+    return phase === 'over' ? 'closed' : 'scheduled'
 }
 
 export default function ApplicationsAdminPage() {

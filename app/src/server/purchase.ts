@@ -16,28 +16,16 @@ import {
     type Quote,
     quoteCart,
 } from '@/lib/cart'
+import { phaseOf } from '@/lib/period'
 import { approvedApplicationIds } from './applications'
 import { orderReceiptEmail, sendMail } from './mail'
 import { stripe } from './stripe'
+import { windowOf } from './windows'
 
 export async function purchaseCatalog(): Promise<Catalog> {
-    const now = new Date().toISOString()
-    const iso = (time: string | null) => time && new Date(time).toISOString()
-    const onSale = (
-        p: Pick<
-            typeof s.purchase_type.$inferSelect,
-            'sale_enabled' | 'hidden_from_ui' | 'available_from' | 'available_to'
-        >,
-    ) => {
-        const from = iso(p.available_from)
-        const to = iso(p.available_to)
-        return (
-            p.sale_enabled &&
-            !p.hidden_from_ui &&
-            (from === null || from <= now) &&
-            (to === null || to > now)
-        )
-    }
+    const today = new Date().toISOString().slice(0, 10)
+    const onSale = (p: typeof s.purchase_type.$inferSelect) =>
+        p.sale_enabled && !p.hidden_from_ui && phaseOf(windowOf(p)) === 'open'
     const rows = await db
         .select({
             product: s.purchase_type,
@@ -49,7 +37,7 @@ export async function purchaseCatalog(): Promise<Catalog> {
         })
         .from(s.purchase_type)
         .innerJoin(s.festival, eq(s.festival.festival_id, s.purchase_type.festival_id))
-        .where(gte(s.festival.end_date, now.slice(0, 10)))
+        .where(gte(s.festival.end_date, today))
     const selling = new Map(
         rows
             .filter(({ product }) => product.is_attendance_ticket && onSale(product))
@@ -80,7 +68,17 @@ export async function purchaseCatalog(): Promise<Catalog> {
         exclusions: exclusions.filter((r) =>
             products.some((p) => p.purchase_type_id === r.addon_a),
         ),
-        products: products.map(({ max_available, low_income_only: _, ...p }) => {
+        products: products.map((p) => {
+            const {
+                max_available,
+                low_income_only,
+                sale_enabled,
+                hidden_from_ui,
+                opens_at,
+                closes_at,
+                time_zone,
+                ...shown
+            } = p
             const sold = products
                 .filter((q) =>
                     p.cap_group
@@ -94,9 +92,7 @@ export async function purchaseCatalog(): Promise<Catalog> {
             const open = onSale(p)
             const remaining = max_available == null ? null : Math.max(0, max_available - sold)
             return {
-                ...p,
-                available_from: iso(p.available_from),
-                available_to: iso(p.available_to),
+                ...shown,
                 available: open ? (remaining ?? 1000) : 0,
                 sold_out: open && remaining === 0,
                 remaining,

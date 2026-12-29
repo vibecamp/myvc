@@ -1,6 +1,7 @@
 'use client'
 
-import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
+import useAnchoredMenu from '@/hooks/useAnchoredMenu'
 import { classNames } from '@/lib/ui'
 import ErrorMessage from './ErrorMessage'
 import Icon from './Icon'
@@ -20,18 +21,17 @@ type Props = {
     | { multiple: true; value: readonly string[]; onChange: (ids: string[]) => void }
 )
 
-const GAP = 4
-const EDGE = 8
 // a title has no border or padding of its own, so its menu shifts to line the text up
 const TITLE_INSET = 17
 
 export default function Select(props: Props) {
     const { label, labelledBy, placeholder, options, error, disabled, isTitle } = props
     const id = useId()
-    const trigger = useRef<HTMLButtonElement>(null)
-    const menu = useRef<HTMLDivElement>(null)
+    const { anchor, menu, open, setOpen } = useAnchoredMenu<HTMLButtonElement>({
+        matchWidth: !isTitle,
+        inset: isTitle ? TITLE_INSET : 0,
+    })
     const typed = useRef({ text: '', at: 0 })
-    const [open, setOpen] = useState(false)
     const [active, setActive] = useState(0)
     const chosen = options.filter((o) =>
         props.multiple ? props.value.includes(o.id) : o.id === props.value,
@@ -40,7 +40,7 @@ export default function Select(props: Props) {
 
     const show = () => {
         // Safari doesn't focus a clicked button, and the arrow keys need focus here
-        trigger.current?.focus()
+        anchor.current?.focus()
         setActive(Math.max(0, chosen[0] ? options.indexOf(chosen[0]) : 0))
         setOpen(true)
     }
@@ -57,46 +57,9 @@ export default function Select(props: Props) {
         if (option.id !== props.value) props.onChange(option.id)
     }
 
-    useLayoutEffect(() => {
-        const el = menu.current
-        const button = trigger.current
-        if (!open || !el || !button) return
-        // the top layer sits above every card, bar and modal, so nothing can cut the menu off
-        el.showPopover()
-        const place = () => {
-            const anchor = button.getBoundingClientRect()
-            const below = window.innerHeight - anchor.bottom - GAP - EDGE
-            const above = anchor.top - GAP - EDGE
-            const up = el.scrollHeight > below && above > below
-            el.style.maxHeight = `${up ? above : below}px`
-            if (!isTitle) el.style.width = `${anchor.width}px`
-            const start = isTitle ? anchor.left - TITLE_INSET : anchor.left
-            const left = Math.min(start, window.innerWidth - el.offsetWidth - EDGE)
-            el.style.left = `${Math.max(EDGE, left)}px`
-            el.style.top = `${up ? anchor.top - GAP - el.offsetHeight : anchor.bottom + GAP}px`
-        }
-        place()
-        const onPress = (e: PointerEvent) => {
-            const target = e.target as Node
-            if (!el.contains(target) && !button.contains(target)) setOpen(false)
-        }
-        // picking several grows the field, which moves the menu under it
-        const resized = new ResizeObserver(place)
-        resized.observe(button)
-        window.addEventListener('scroll', place, true)
-        window.addEventListener('resize', place)
-        document.addEventListener('pointerdown', onPress)
-        return () => {
-            resized.disconnect()
-            window.removeEventListener('scroll', place, true)
-            window.removeEventListener('resize', place)
-            document.removeEventListener('pointerdown', onPress)
-        }
-    }, [open, isTitle])
-
     useEffect(() => {
         if (open) menu.current?.children[active]?.scrollIntoView({ block: 'nearest' })
-    }, [open, active])
+    }, [open, active, menu])
 
     const onKeyDown = (e: KeyboardEvent) => {
         const last = options.length - 1
@@ -107,11 +70,12 @@ export default function Select(props: Props) {
             End: last,
         }
         const to = moves[e.key]
+        const typing = typed.current.text !== '' && e.timeStamp - typed.current.at < 600
         if (to != null) {
             e.preventDefault()
             if (open) setActive(to)
             else show()
-        } else if (open && (e.key === 'Enter' || e.key === ' ')) {
+        } else if (open && (e.key === 'Enter' || (e.key === ' ' && !typing))) {
             e.preventDefault()
             choose(active)
         } else if (open && e.key === 'Escape') {
@@ -119,8 +83,16 @@ export default function Select(props: Props) {
             e.preventDefault()
             e.stopPropagation()
             setOpen(false)
-        } else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-            const text = (e.timeStamp - typed.current.at < 600 ? typed.current.text : '') + e.key
+        } else if (
+            e.key.length === 1 &&
+            (e.key !== ' ' || typing) &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey
+        ) {
+            // otherwise the space in a two-word option would press the button
+            if (e.key === ' ') e.preventDefault()
+            const text = (typing ? typed.current.text : '') + e.key
             typed.current = { text, at: e.timeStamp }
             const match = options.findIndex((o) =>
                 o.title.toLowerCase().startsWith(text.toLowerCase()),
@@ -140,7 +112,7 @@ export default function Select(props: Props) {
                 </span>
             )}
             <button
-                ref={trigger}
+                ref={anchor}
                 type='button'
                 role='combobox'
                 className='select-trigger'

@@ -1,19 +1,18 @@
 'use client'
 
 import { useId, useRef } from 'react'
-import type { AdminApplication } from '@/contract/route-types'
+import type { AdminApplication, Festival } from '@/contract/route-types'
 import { t } from '@/copy/t'
 import { useApplicationAdmin } from '@/hooks/useAdminData'
 import { useStore } from '@/hooks/useStore'
-import type { Dayjs } from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
 import { MAX_NAME } from '@/lib/limits'
-import { fromPicker, toPicker } from '@/lib/pickerTime'
+import { emptyPeriod, inOrder, type Period } from '@/lib/period'
 import { adminApplicationPath } from '@/lib/routes'
 import Button from '../core/Button'
-import DateTimeField from '../core/DateTimeField'
 import Icon from '../core/Icon'
 import Input from '../core/Input'
+import PeriodField from '../core/PeriodField'
 import SegmentedControl from '../core/SegmentedControl'
 import SortableList from '../core/SortableList'
 import { usePageHeader } from '../PageHeader'
@@ -28,18 +27,18 @@ import { useTab } from './useTab'
 type Draft = {
     title: string
     description: string
-    opens_at: Dayjs | null
-    closes_at: Dayjs | null
+    window: Period
     questions: string[]
 }
 
-const draftOf = (a: AdminApplication): Draft => ({
+const draftOf = (a: AdminApplication, festival: Festival): Draft => ({
     title: a.title,
     description: a.description ?? '',
-    opens_at: toPicker(a.opens_at),
-    closes_at: toPicker(a.closes_at),
+    window: a.window ?? emptyPeriod(festival.time_zone),
     questions: a.questions.length > 0 ? a.questions : [''],
 })
+
+const savedWindow = ({ window }: Draft) => (window.start || window.end ? window : null)
 
 const questionBad = (question: string, index: number, all: readonly string[]) => {
     const text = question.trim()
@@ -55,36 +54,37 @@ export default function ApplicationAdminPage({ applicationId }: { applicationId:
     )
     usePageHeader({ title: application?.title ?? '' })
 
-    if (!application) return <PageLoading error={source.state.kind !== 'loading'} />
-    return <Editor application={application} source={source} />
+    const festival = source.state.result?.festivals.find(
+        (f) => f.festival_id === application?.festival_id,
+    )
+    if (!application || !festival) return <PageLoading error={source.state.kind !== 'loading'} />
+    return <Editor application={application} festival={festival} source={source} />
 }
 
 const TABS = ['responses', 'form'] as const
 
-function Editor({ application, source }: { application: AdminApplication; source: Source }) {
+function Editor(props: { application: AdminApplication; festival: Festival; source: Source }) {
+    const { application, festival, source } = props
     const { application_id } = application
     const { jwt } = useStore()
     const [tab, setTab] = useTab(TABS, application.answered ? 'responses' : 'form')
     // someone can respond while these are being edited, which drops the edits
     const questionsIn = (d: Draft) => (application.answered ? application.questions : d.questions)
-    const editor = useEditor(`application:${application_id}`, draftOf(application), (d) =>
-        JSON.stringify({ ...d, questions: questionsIn(d) }),
+    const editor = useEditor(`application:${application_id}`, draftOf(application, festival), (d) =>
+        JSON.stringify({ ...d, window: savedWindow(d), questions: questionsIn(d) }),
     )
     const { draft, set, v } = editor
 
-    const opens = fromPicker(draft.opens_at)
-    const closes = fromPicker(draft.closes_at)
-    const datesBad = !!opens && !!closes && opens >= closes
+    const windowBad = !inOrder(draft.window)
     const questions = questionsIn(draft)
-    const valid = !!draft.title.trim() && !datesBad && !questions.some(questionBad)
+    const valid = !!draft.title.trim() && !windowBad && !questions.some(questionBad)
 
     async function send() {
         const res = await vibefetch(jwt, '/admin/applications/save', 'post', {
             application_id,
             title: draft.title.trim(),
             description: draft.description,
-            opens_at: opens,
-            closes_at: closes,
+            window: savedWindow(draft),
             questions: questions.map((q) => q.trim()),
         })
         if (res.status === 409) await source.load()
@@ -144,23 +144,15 @@ function Editor({ application, source }: { application: AdminApplication; source
                                 onChange={(description) => set({ description })}
                                 multiline
                             />
-                            <div className='window-fields'>
-                                <DateTimeField
-                                    label={t('admin.opens')}
-                                    value={draft.opens_at}
-                                    onChange={(opens_at) => set({ opens_at })}
-                                    placeholder={t('admin.optional')}
-                                />
-                                <DateTimeField
-                                    label={t('admin.closes')}
-                                    value={draft.closes_at}
-                                    min={draft.opens_at}
-                                    onChange={(closes_at) => set({ closes_at })}
-                                    onBlur={v.blur('dates')}
-                                    placeholder={t('admin.optional')}
-                                    error={v.error('dates', datesBad)}
-                                />
-                            </div>
+                            <PeriodField
+                                label={t('admin.open')}
+                                openEnded
+                                value={draft.window}
+                                suggestedZone={festival.time_zone}
+                                onChange={(window) => set({ window })}
+                                onBlur={v.blur('window')}
+                                error={v.error('window', windowBad)}
+                            />
                         </AdminCard>
                         <Section title={t('admin.questions')}>
                             <AdminCard>

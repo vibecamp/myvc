@@ -43,7 +43,12 @@
  "sequences": {},
  "tables": {
   "public.account": {
-   "checkConstraints": {},
+   "checkConstraints": {
+    "account_address_check": {
+     "name": "account_address_check",
+     "value": "btrim(address) <> ''::text"
+    }
+   },
    "columns": {
     "account_id": {
      "default": "gen_random_uuid()",
@@ -51,6 +56,12 @@
      "notNull": true,
      "primaryKey": true,
      "type": "uuid"
+    },
+    "address": {
+     "name": "address",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
     },
     "email_address": {
      "name": "email_address",
@@ -643,6 +654,10 @@
      "name": "application_form_check",
      "value": "(opens_at IS NULL) OR (closes_at IS NULL) OR (opens_at < closes_at)"
     },
+    "application_form_time_zone_check": {
+     "name": "application_form_time_zone_check",
+     "value": "(time_zone IS NOT NULL) = ((opens_at IS NOT NULL) OR (closes_at IS NOT NULL))"
+    },
     "application_form_title_check": {
      "name": "application_form_title_check",
      "value": "btrim(title) <> ''::text"
@@ -699,6 +714,12 @@
      "notNull": true,
      "primaryKey": false,
      "type": "text[]"
+    },
+    "time_zone": {
+     "name": "time_zone",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
     },
     "title": {
      "name": "title",
@@ -1974,7 +1995,7 @@
      "name": "end_datetime",
      "notNull": false,
      "primaryKey": false,
-     "type": "timestamp"
+     "type": "timestamp with time zone"
     },
     "event_id": {
      "default": "gen_random_uuid()",
@@ -2019,7 +2040,7 @@
      "name": "start_datetime",
      "notNull": true,
      "primaryKey": false,
-     "type": "timestamp"
+     "type": "timestamp with time zone"
     },
     "tags": {
      "default": "'{\"RAY\"}'",
@@ -2027,6 +2048,12 @@
      "notNull": true,
      "primaryKey": false,
      "type": "text[]"
+    },
+    "time_zone": {
+     "name": "time_zone",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
     },
     "will_be_filmed": {
      "default": false,
@@ -2360,6 +2387,12 @@
      "notNull": true,
      "primaryKey": false,
      "type": "point"
+    },
+    "time_zone": {
+     "name": "time_zone",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
     }
    },
    "compositePrimaryKeys": {},
@@ -3209,6 +3242,14 @@
     "purchase_type_max_per_account_check": {
      "name": "purchase_type_max_per_account_check",
      "value": "(max_per_account IS NULL) OR (max_per_account > 0)"
+    },
+    "purchase_type_time_zone_check": {
+     "name": "purchase_type_time_zone_check",
+     "value": "(time_zone IS NOT NULL) = ((opens_at IS NOT NULL) OR (closes_at IS NOT NULL))"
+    },
+    "purchase_type_window_check": {
+     "name": "purchase_type_window_check",
+     "value": "opens_at < closes_at"
     }
    },
    "columns": {
@@ -3218,23 +3259,17 @@
      "primaryKey": false,
      "type": "text"
     },
-    "available_from": {
-     "name": "available_from",
-     "notNull": false,
-     "primaryKey": false,
-     "type": "timestamp with time zone"
-    },
-    "available_to": {
-     "name": "available_to",
-     "notNull": false,
-     "primaryKey": false,
-     "type": "timestamp with time zone"
-    },
     "cap_group": {
      "name": "cap_group",
      "notNull": false,
      "primaryKey": false,
      "type": "text"
+    },
+    "closes_at": {
+     "name": "closes_at",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
     },
     "description": {
      "name": "description",
@@ -3294,6 +3329,12 @@
      "primaryKey": false,
      "type": "integer"
     },
+    "opens_at": {
+     "name": "opens_at",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "timestamp with time zone"
+    },
     "price_in_cents": {
      "name": "price_in_cents",
      "notNull": true,
@@ -3325,6 +3366,12 @@
      "notNull": true,
      "primaryKey": false,
      "type": "integer"
+    },
+    "time_zone": {
+     "name": "time_zone",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
     }
    },
    "compositePrimaryKeys": {},

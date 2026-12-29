@@ -1,5 +1,5 @@
 import type { AdminTicketType } from '@/contract/route-types'
-import dayjs from './dayjs'
+import { phaseOf } from './period'
 
 type Grouped = {
     purchase_type_id: string
@@ -41,9 +41,8 @@ export type SaleNote = 'scheduled' | 'salesClosed' | 'soldOut'
 // why something published can't be bought right now, if it can't
 export function saleNoteOf(type: AdminTicketType, all: readonly AdminTicketType[]) {
     if (!type.published) return null
-    const now = dayjs()
-    if (type.available_to && !dayjs(type.available_to).isAfter(now)) return 'salesClosed'
-    if (type.available_from && dayjs(type.available_from).isAfter(now)) return 'scheduled'
+    const phase = phaseOf(type.window)
+    if (phase !== 'open') return phase === 'over' ? 'salesClosed' : 'scheduled'
     if (type.max_available == null) return null
     return soldAcross(sameGroup(type, all)) >= type.max_available ? 'soldOut' : null
 }

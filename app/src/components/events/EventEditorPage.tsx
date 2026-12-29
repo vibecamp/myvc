@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import useHasAttendanceTicket from '@/hooks/useHasAttendanceTicket'
+import { isFirstLoad } from '@/hooks/usePromise'
 import { type DayjsEvent, useStore } from '@/hooks/useStore'
 import { pathOf } from '@/lib/nav'
 import { eventPath, SCHEDULE_PATH } from '@/lib/routes'
@@ -51,8 +52,9 @@ export default function EventEditorPage({ eventId }: { eventId?: string }) {
         }
     }, [redirectTo, nav.replace])
 
-    const ready = resolved != null && (eventId == null ? hasTicket === true : true)
-    if (!ready || resolved == null) {
+    const allowed = eventId != null || hasTicket === true
+    // a new event's time zone comes from the festivals
+    if (resolved == null || !allowed || isFirstLoad(store.reference.state)) {
         return <PageLoading error={eventsState.kind === 'error'} />
     }
 

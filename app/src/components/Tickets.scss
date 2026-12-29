@@ -418,34 +418,23 @@
     }
 }
 
-.credential-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
-
-    > .credential-text {
-        flex: 1 1 12rem;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-
-        > .label {
-            font-size: 13px;
-            color: var(--color-tertiary);
-        }
-
-        > .value {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
+.settings-page .list-row {
+    > .row-text > .muted {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
     }
 
     > .button {
+        flex-shrink: 0;
         width: auto;
         align-self: auto;
     }
+}
+
+.settings-page .address-row {
+    flex-direction: column;
+    align-items: stretch;
 }
 
 .auth-notice {

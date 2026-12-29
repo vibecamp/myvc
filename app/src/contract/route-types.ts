@@ -1,5 +1,6 @@
 import type { Tables } from '@/db/types'
 import type { Cart, Catalog, Quote } from '@/lib/cart'
+import type { Period } from '@/lib/period'
 import type { OrderStatus } from '@/server/purchase'
 import type { AttendeeInfo, FullAccountInfo } from './misc'
 
@@ -11,12 +12,13 @@ export type Routes = {
     }
     '/account/update-email': {
         method: 'put'
-        body: Pick<Tables['account'], 'email_address'>
+        body: { current_password: string; email_address: string }
         response: null
     }
     '/account/update-password': {
         method: 'put'
         body: {
+            current_password: string
             password: string
         }
         response: null
@@ -37,6 +39,12 @@ export type Routes = {
         response: {
             jwt: string | null
         }
+    }
+    '/account/update-address': {
+        method: 'put'
+        // a blank one removes it
+        body: { address: string }
+        response: null
     }
     '/login': {
         method: 'post'
@@ -206,7 +214,7 @@ export type Routes = {
     '/admin/applications': {
         method: 'get'
         body: undefined
-        response: { festivals: AdminFestival[]; applications: AdminApplication[] }
+        response: { festivals: Festival[]; applications: AdminApplication[] }
     }
     '/admin/applications/create': {
         method: 'post'
@@ -219,8 +227,7 @@ export type Routes = {
             application_id: string
             title: string
             description: string | null
-            opens_at: string | null
-            closes_at: string | null
+            window: Period | null
             questions: string[]
         }
         response: null
@@ -255,7 +262,7 @@ export type Routes = {
         method: 'get'
         body: undefined
         response: {
-            festivals: Tables['festival'][]
+            festivals: Festival[]
             locations: LocationJson[]
             location_categories: Tables['location_category'][]
             map: ImageRef | null
@@ -297,6 +304,12 @@ export type PersonJson = {
     visibility: ProfileVisibility | null
     is_self: boolean
 }
+
+export type Festival = Pick<
+    Tables['festival'],
+    'festival_id' | 'festival_name' | 'start_date' | 'end_date'
+> &
+    Pick<Tables['festival_site'], 'time_zone'>
 
 export type LocationJson = Tables['location'] & { images: ImageRef[] }
 
@@ -349,8 +362,7 @@ export type AdminApplication = {
     title: string
     description: string | null
     questions: string[]
-    opens_at: string | null
-    closes_at: string | null
+    window: Period | null
     published: boolean
     pending: number
     answered: boolean
@@ -367,13 +379,6 @@ export type ApplicationResponse = {
     reviewer_name: string | null
 }
 
-export type AdminFestival = {
-    festival_id: string
-    festival_name: string
-    start_date: string
-    end_date: string
-}
-
 export type AdminTicketType = {
     purchase_type_id: string
     festival_id: string
@@ -382,8 +387,7 @@ export type AdminTicketType = {
     price_in_cents: number
     max_available: number | null
     cap_group: string | null
-    available_from: string | null
-    available_to: string | null
+    window: Period | null
     published: boolean
     sort_order: number
     details: string | null
@@ -398,7 +402,7 @@ export type AdminTicketType = {
 
 // each one present must be met before the type can be bought; null means that kind isn't in use
 export type Restrictions = {
-    window: { from: string | null; to: string | null } | null
+    window: Period | null
     approval: { application_id: string } | null
     // for an add-on this caps each ticket, since every ticket is one person
     per_account: { max: number } | null
@@ -430,7 +434,7 @@ export type AddonChanges = {
 }
 
 export type TicketAdminData = {
-    festivals: AdminFestival[]
+    festivals: Festival[]
     types: AdminTicketType[]
     applications: { application_id: string; festival_id: string; title: string }[]
     links: { ticket_type_id: string; addon_type_id: string }[]

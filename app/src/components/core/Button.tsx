@@ -42,6 +42,8 @@ export function buttonClassName({
 
 type Props = ButtonStyleProps &
     Pick<CommonFieldProps<never>, 'disabled'> & {
+        // for when the text alone doesn't say what the button acts on
+        label?: string
         onClick?: () => void
         isSubmit?: boolean
         isLoading?: boolean
@@ -60,6 +62,7 @@ export default function Button(props: Props) {
         <button
             className={classNames(buttonClassName(props), showDots && 'loading')}
             style={style}
+            aria-label={props.label}
             type={isSubmit && !reason ? 'submit' : 'button'}
             // a disabled button drops focus, so a loading one stays enabled and ignores presses
             disabled={disabled && !isLoading}
