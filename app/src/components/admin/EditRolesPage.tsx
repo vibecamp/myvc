@@ -11,12 +11,12 @@ import { ADMIN_PATH, ADMIN_ROLES_ADD_PATH, DEFAULT_PATH } from '@/lib/routes'
 import { DEFAULT_FORM_ERROR } from '@/lib/ui'
 import Button from '../core/Button'
 import Icon from '../core/Icon'
+import PickerModal from '../core/PickerModal'
 import { useNav } from '../NavStack'
 import PageLoading from '../PageLoading'
 import Avatar from '../people/Avatar'
 import { TwitterLink } from '../people/PersonPage'
 import { useToast } from '../Toast'
-import PickerModal from './PickerModal'
 
 export default function EditRolesPage({ accountId }: { accountId: string }) {
     const store = useStore()

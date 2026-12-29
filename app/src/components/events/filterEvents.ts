@@ -11,6 +11,7 @@ type FilterableEvent = Pick<
     | 'location_name'
     | 'created_by_account_id'
     | 'start_datetime'
+    | 'end_datetime'
 >
 
 type FilterContext = {
@@ -39,20 +40,19 @@ export function filterEvents<E extends FilterableEvent>(
     { filter, searchString, bookmarkedEventIds, accountId, now }: FilterContext,
 ): E[] {
     const searched = events.filter((e) => matchesSearch(e, searchString))
-    const cutoff = now.subtract(1, 'day')
+    const cutoff = now.subtract(24, 'hour')
+    const isPast = (e: E) => (e.end_datetime ?? e.start_datetime).isBefore(cutoff)
 
     switch (filter) {
         case 'All':
-            return searched.filter((e) => e.start_datetime.isAfter(cutoff))
+            return searched.filter((e) => !isPast(e))
         case 'Bookmarks':
             return searched.filter(
-                (e) =>
-                    e.start_datetime.isAfter(cutoff) &&
-                    (bookmarkedEventIds?.includes(e.event_id) ?? false),
+                (e) => !isPast(e) && (bookmarkedEventIds?.includes(e.event_id) ?? false),
             )
         case 'Mine':
             return searched.filter((e) => e.created_by_account_id === accountId).reverse()
         case 'Past':
-            return searched.filter((e) => e.start_datetime.isBefore(cutoff)).reverse()
+            return searched.filter(isPast).reverse()
     }
 }

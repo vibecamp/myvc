@@ -1,97 +1,69 @@
 'use client'
 
-import 'react-datepicker/dist/react-datepicker.css'
-
-import { useCallback, useMemo } from 'react'
-import DatePicker from 'react-datepicker'
-import type { Maybe } from '@/contract/misc'
+import { useId } from 'react'
+import { t } from '@/copy/t'
+import { minutesOf } from '@/lib/clock'
 import dayjs, { type Dayjs } from '@/lib/dayjs'
-import { classNames } from '@/lib/ui'
 import type { CommonFieldProps } from './_common'
+import DateField from './DateField'
 import ErrorMessage from './ErrorMessage'
+import TimeField from './TimeField'
 
-type Props = CommonFieldProps<Dayjs | null> & {
-    min?: Maybe<Dayjs>
+// the fields show the device's own local time, held in a UTC Dayjs
+const toLocal = (iso: string | null | undefined) =>
+    iso ? dayjs.utc(dayjs(iso).format('YYYY-MM-DDTHH:mm')) : null
+const toIso = (local: Dayjs) => dayjs(local.format('YYYY-MM-DDTHH:mm')).toISOString()
+
+type Props = CommonFieldProps<string | null> & {
+    label: string
+    min?: string | null
     placeholder?: string
 }
 
-function dayjsToWallClockDate(d: Dayjs): Date {
-    return new Date(d.year(), d.month(), d.date(), d.hour(), d.minute(), 0, 0)
-}
-
-function wallClockDateToDayjs(d: Date): Dayjs {
-    return dayjs
-        .utc()
-        .year(d.getFullYear())
-        .month(d.getMonth())
-        .date(d.getDate())
-        .hour(d.getHours())
-        .minute(d.getMinutes())
-        .second(0)
-        .millisecond(0)
-}
-
-export default function DateTimeField({
-    value,
-    onChange,
-    onBlur,
-    label,
-    disabled,
-    error,
-    min,
-    placeholder,
-}: Props) {
-    const selected = useMemo(() => (value ? dayjsToWallClockDate(value) : null), [value])
-    const minDate = useMemo(() => (min ? dayjsToWallClockDate(min) : undefined), [min])
-
-    const { minTime, maxTime } = useMemo(() => {
-        if (min == null) return { minTime: undefined, maxTime: undefined }
-        const sameDay = value?.isSame(min, 'day')
-        if (!sameDay) return { minTime: undefined, maxTime: undefined }
-        return {
-            minTime: dayjsToWallClockDate(min),
-            maxTime: dayjsToWallClockDate(min.endOf('day')),
-        }
-    }, [min, value])
-
-    const handleChange = useCallback(
-        (d: Date | null) => {
-            onChange(d ? wallClockDateToDayjs(d) : null)
-        },
-        [onChange],
-    )
+export default function DateTimeField(props: Props) {
+    const { label, onChange, onBlur, placeholder, error, disabled } = props
+    const value = toLocal(props.value)
+    const min = toLocal(props.min)
+    const id = useId()
+    const today = dayjs.utc(dayjs().format('YYYY-MM-DD'))
 
     return (
-        // biome-ignore lint/a11y/noLabelWithoutControl: DatePicker renders the <input> inside this label
-        <label className={classNames('date-field', disabled && 'disabled')}>
-            <div className='label'>{label}</div>
-
-            <DatePicker
-                selected={selected}
-                onChange={handleChange}
-                onBlur={onBlur}
-                disabled={disabled}
-                placeholderText={placeholder}
-                showTimeSelect
-                timeIntervals={15}
-                timeFormat='h:mmaa'
-                dateFormat='yyyy-MM-dd h:mmaa'
-                minDate={minDate}
-                minTime={minTime}
-                maxTime={maxTime}
-                wrapperClassName='date-field-picker'
-                popperClassName='date-field-popper'
-                // placed against the screen, so a scrolling container like a modal can't cut it off
-                popperProps={{ strategy: 'fixed' }}
-            />
-
+        // biome-ignore lint/a11y/useSemanticElements: a fieldset can't be laid out like the fields beside it
+        <div
+            role='group'
+            aria-labelledby={id}
+            className='date-time-field'
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) onBlur?.()
+            }}
+        >
+            <div id={id} className='label'>
+                {label}
+            </div>
+            <div className='date-time-row'>
+                <DateField
+                    label={t('dateTime.date')}
+                    value={value}
+                    initial={min ?? today}
+                    min={min}
+                    placeholder={placeholder ?? t('dateTime.date')}
+                    disabled={disabled}
+                    onChange={(day) =>
+                        onChange(toIso(day.add(value ? minutesOf(value) : 0, 'minute')))
+                    }
+                    onClear={() => onChange(null)}
+                />
+                {value && (
+                    <TimeField
+                        label={t('dateTime.time')}
+                        value={minutesOf(value)}
+                        initial={0}
+                        disabled={disabled}
+                        onChange={(m) => onChange(toIso(value.startOf('day').add(m, 'minute')))}
+                    />
+                )}
+            </div>
             <ErrorMessage error={error} />
-        </label>
+        </div>
     )
-}
-
-export function formatNoTimezone(d: Dayjs): string
-export function formatNoTimezone(d: Maybe<Dayjs>): Maybe<string>
-export function formatNoTimezone(d: Maybe<Dayjs>): Maybe<string> {
-    return d == null ? d : d.format('YYYY-MM-DDTHH:mm')
 }

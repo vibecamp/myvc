@@ -1,66 +1,11 @@
-@use '../../styles/theme';
-.date-field {
-    display: flex;
-    flex-direction: column;
-    font-size: 14px;
-    color: var(--color-tertiary);
+.date-time-field {
+    min-width: 0;
 
-    transition: color 0.1s ease-out, opacity 0.1s ease-out;
-
-    --focus-color: var(--color-accent-1);
-    .react-datepicker__input-container, .react-datepicker__input-container * {
-        transition: none;
-    }
-
-    &:focus-within > .label {
-        color: var(--focus-color);
-    }
-
-    .date-field-picker {
-        display: block;
-        margin-top: 5px;
-    }
-
-    .react-datepicker-wrapper,
-    .react-datepicker__input-container {
-        display: block;
-        width: 100%;
-    }
-
-    .react-datepicker__input-container > input {
-        appearance: none;
-        border: none;
-        background: none;
-
-        width: 100%;
-        color: var(--color-primary);
-        border: var(--controls-border);
-        background: var(--color-background-1);
-        font-size: 16px;
-        font-weight: 300;
-        font-family: inherit;
-        border-radius: 8px;
-        padding: 10px 12px;
-
-        transition: border-color 0.1s ease-out;
-
-        &::placeholder {
-            color: var(--color-placeholder);
-        }
-
-        &:focus {
-            outline: none;
-            border-color: var(--focus-color);
-            box-shadow: 0px 0px 3px var(--focus-color);
-        }
-
-        @include theme.dark {
-            color-scheme: dark;
-        }
-    }
-
-    &.disabled .react-datepicker__input-container > input {
-        filter: contrast(0.8);
+    > .label {
+        margin-bottom: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--color-tertiary);
     }
 
     > .error-message {
@@ -68,130 +13,192 @@
     }
 }
 
-.date-field-popper {
-    --focus-color: var(--color-accent-1);
+.date-time-row,
+.date-time-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
 
-    // outranks the picker's own stylesheet, which would leave it under a floating bar
-    &.react-datepicker-popper {
-        z-index: 20;
+    > .to {
+        color: var(--color-tertiary);
+    }
+}
+
+.date-time-range {
+    column-gap: 6px;
+
+    > .time-zone {
+        flex: 1 0 auto;
+        width: auto;
+        gap: var(--space-1);
+        font-weight: 300;
+    }
+}
+
+@media (max-width: 640px) {
+    .date-time-range {
+        display: grid;
+        grid-template-columns: 1fr 5.75rem auto;
+
+        > .date-control {
+            width: 100%;
+        }
+
+        > .end-date {
+            grid-area: 2 / 1;
+        }
+
+        > .end-time {
+            grid-area: 2 / 2;
+        }
+
+        > .time-zone {
+            grid-area: 3 / 1 / auto / -1;
+        }
+    }
+}
+
+.date-control {
+    appearance: none;
+    min-height: var(--touch);
+    padding: 10px 12px;
+    border: var(--controls-border);
+    border-radius: var(--radius-s);
+    background: var(--color-background-1);
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 16px;
+    font-weight: 300;
+    line-height: 1.4;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        border-color 0.12s ease-out,
+        box-shadow 0.12s ease-out;
+
+    &.time {
+        width: 5.75rem;
     }
 
-    font-family: inherit;
-    *, ::before, ::after {
-        transition: none;
+    &.empty,
+    &::placeholder {
+        color: var(--color-placeholder);
+        opacity: 1;
     }
 
-    h1, h2, h3, h4, h5, h6 {
-        display: revert;
-        align-items: revert;
-        font-weight: revert;
-        font-size: revert;
+    &:hover:not(:disabled) {
+        border-color: var(--color-border-strong);
     }
 
-    .react-datepicker {
-        font-family: inherit;
-        font-size: 13px;
-        color: var(--color-primary);
-        background: var(--color-background-1);
-        border: var(--controls-border);
-        border-radius: 8px;
-        overflow: hidden;
+    &:is(:focus-visible, [aria-expanded='true']) {
+        outline: none;
+        border-color: var(--color-accent-1);
+        box-shadow: var(--focus-ring);
     }
 
-    .react-datepicker__header {
+    &:disabled {
+        opacity: 0.7;
         background: var(--color-background-3);
-        border-bottom: var(--controls-border);
+        cursor: default;
+    }
+}
+
+.time-menu {
+    min-width: 8rem;
+    scrollbar-gutter: stable;
+
+    > button {
+        white-space: nowrap;
+        grid-template-columns: 1fr auto;
+
+        &[aria-selected='true'] {
+            font-weight: 500;
+            color: var(--color-accent-1-strong);
+        }
+    }
+}
+
+.calendar-menu {
+    position: fixed;
+    inset: auto;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-m);
+    background: var(--color-background-1);
+    color: var(--color-primary);
+    box-shadow: var(--shadow-2);
+    overflow-y: auto;
+}
+
+.calendar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+}
+
+.calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 500;
+
+    > .previous .icon {
+        transform: rotate(180deg);
+    }
+}
+
+.calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, 40px);
+    justify-items: center;
+
+    > .weekday {
+        padding: var(--space-1) 0;
+        font-size: 12px;
+        color: var(--color-tertiary);
     }
 
-    .react-datepicker__current-month,
-    .react-datepicker-time__header,
-    .react-datepicker__day-name {
-        color: var(--color-primary);
+    > button {
+        appearance: none;
+        width: 36px;
+        height: 36px;
+        margin: 2px;
+        border: 1px solid transparent;
+        border-radius: 50%;
+        background: none;
+        color: inherit;
+        font: inherit;
         font-size: 14px;
-        font-weight: 500;
-    }
+        cursor: pointer;
 
-    .react-datepicker__day,
-    .react-datepicker__time-name {
-        color: var(--color-primary);
+        &.outside {
+            color: var(--color-tertiary);
+        }
 
-        &:hover {
+        &:hover:not(:disabled) {
             background: var(--color-hover);
         }
-    }
 
-    .react-datepicker__day--outside-month {
-        color: var(--color-secondary);
-    }
-
-    .react-datepicker__day--selected,
-    .react-datepicker__day--keyboard-selected {
-        background: var(--focus-color);
-        color: var(--color-on-accent);
-
-        &:hover {
-            background: var(--focus-color);
-        }
-    }
-
-    .react-datepicker__day--disabled {
-        color: var(--color-secondary);
-        cursor: not-allowed;
-
-        &:hover {
-            background: none;
-        }
-    }
-
-    .react-datepicker__time-container {
-        border-left: var(--controls-border);
-
-        .react-datepicker__time {
-            background: var(--color-background-1);
-
-            .react-datepicker__time-box {
-                .react-datepicker__time-list-item {
-                    color: var(--color-primary);
-
-                    &:hover {
-                        background: var(--color-hover);
-                    }
-                }
-
-                .react-datepicker__time-list-item--selected {
-                    background: var(--focus-color);
-                    color: var(--color-on-accent);
-
-                    &:hover {
-                        background: var(--focus-color);
-                    }
-                }
-
-                .react-datepicker__time-list-item--disabled {
-                    color: var(--color-secondary);
-                }
-            }
-        }
-    }
-
-    .react-datepicker__navigation-icon::before {
-        border-color: var(--color-primary);
-    }
-
-    @media (max-width: 360px) {
-        :is(.react-datepicker__day, .react-datepicker__day-name) {
-            width: 1.55rem;
-            margin-inline: 0.05rem;
+        &[aria-current] {
+            border-color: var(--color-accent-1);
         }
 
-        .react-datepicker__month {
-            margin-inline: 2px;
+        &[aria-pressed='true'] {
+            background: var(--color-accent-1);
+            color: var(--color-on-accent);
+            font-weight: 500;
         }
-    }
 
-    &.react-datepicker-popper[data-placement] .react-datepicker__triangle {
-        fill: var(--color-background-3);
-        stroke: var(--color-border-strong);
-        color: var(--color-background-3);
+        &:focus-visible {
+            outline: none;
+            box-shadow: var(--focus-ring);
+        }
+
+        &:disabled {
+            opacity: 0.35;
+            cursor: default;
+        }
     }
 }

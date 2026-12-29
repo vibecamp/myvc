@@ -5,6 +5,7 @@ import { db, transaction } from '@/db'
 import * as s from '@/db/schema'
 import type { Tables } from '@/db/types'
 import type { RouteResult, Status } from '@/lib/define-route'
+import { MAX_ADDRESS } from '@/lib/limits'
 import { getEmailValidationError, getPasswordValidationError } from '@/lib/validation'
 import { myApplications } from './applications'
 import { authenticatePassword, createAccountJwt, hashAndSaltPassword } from './auth'
@@ -107,6 +108,7 @@ export async function getFullAccountInfo(
         {
             account_id: account.account_id,
             email_address: account.email_address,
+            address: account.address,
             owned_tickets,
             primary_attendee: attendees[0] ?? null,
             profile,
@@ -138,6 +140,18 @@ export async function updatePassword(account_id: AccountId, password: string): P
         .update(s.account)
         .set({ password_hash, password_salt })
         .where(eq(s.account.account_id, account_id))
+    return 200
+}
+
+export async function updateAddress(
+    account_id: AccountId,
+    raw_address: string | null,
+): Promise<Status> {
+    const address = raw_address?.trim() || null
+    if (address != null && address.length > MAX_ADDRESS) {
+        return 400
+    }
+    await db.update(s.account).set({ address }).where(eq(s.account.account_id, account_id))
     return 200
 }
 

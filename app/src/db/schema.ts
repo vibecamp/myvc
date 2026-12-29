@@ -40,8 +40,10 @@ export const account = pgTable("account", {
 	password_salt: text(),
 	notes: text().default('\'').notNull(),
 	account_id: uuid().defaultRandom().primaryKey().notNull(),
+	address: text(),
 }, (table): PgTableExtraConfigValue[] => [
 	unique("account_email_address_key").on(table.email_address),
+	check("account_address_check", sql`btrim(address) <> ''::text`),
 ]);
 
 export const age_range = pgTable("age_range", {
@@ -216,6 +218,7 @@ export const festival_site = pgTable("festival_site", {
 	festival_site_name: text().notNull(),
 	location: point().notNull(),
 	festival_site_id: uuid().defaultRandom().primaryKey().notNull(),
+	time_zone: text().notNull(),
 }, (table): PgTableExtraConfigValue[] => [
 	unique("festival_site_festival_site_name_key").on(table.festival_site_name),
 ]);
@@ -407,8 +410,8 @@ export const ticket_badge = pgTable("ticket_badge", {
 export const event = pgTable("event", {
 	name: text().notNull(),
 	description: text().notNull(),
-	start_datetime: timestamp({ mode: 'string' }).notNull(),
-	end_datetime: timestamp({ mode: 'string' }),
+	start_datetime: timestamp({ withTimezone: true, mode: 'string' }).notNull(),
+	end_datetime: timestamp({ withTimezone: true, mode: 'string' }),
 	event_id: uuid().defaultRandom().primaryKey().notNull(),
 	created_by_account_id: uuid().notNull(),
 	location_id: uuid().notNull(),
@@ -418,6 +421,7 @@ export const event = pgTable("event", {
 	tags: text().array().default(["RAY"]).notNull(),
 	av_needs: text(),
 	public: boolean().default(true).notNull(),
+	time_zone: text().notNull(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.created_by_account_id],

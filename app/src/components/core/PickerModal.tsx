@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 import { t } from '@/copy/t'
 import { matchesSearch } from '@/lib/search'
 import { classNames } from '@/lib/ui'
-import Modal from '../core/Modal'
-import SearchField from '../core/SearchField'
+import Modal from './Modal'
+import SearchField from './SearchField'
 
 type PickerItem = { id: string; title: string; subtitle?: string }
 

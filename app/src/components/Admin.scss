@@ -198,15 +198,11 @@
     }
 
     // every field in a card labels itself the same way, whatever kind of control it is
-    :is(.row-select, .date-field) > .label {
+    :is(.row-select, .date-time-field) > .label {
         margin-bottom: 6px;
         font-size: 13px;
         font-weight: 500;
         color: var(--color-tertiary);
-    }
-
-    .date-field-picker {
-        margin-top: 0;
     }
 }
 

@@ -412,6 +412,10 @@
         font-size: 18px;
     }
 
+    .small {
+        margin-top: var(--space-2);
+    }
+
     & + section {
         padding-top: var(--space-5);
         border-top: var(--controls-border);
@@ -420,29 +424,20 @@
 
 .credential-row {
     display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-2);
 
-    > .credential-text {
-        flex: 1 1 12rem;
+    > .input {
+        flex: 1;
         min-width: 0;
-        display: flex;
-        flex-direction: column;
 
-        > .label {
-            font-size: 13px;
-            color: var(--color-tertiary);
-        }
-
-        > .value {
-            overflow: hidden;
+        input {
             text-overflow: ellipsis;
-            white-space: nowrap;
         }
     }
 
     > .button {
+        flex-shrink: 0;
         width: auto;
         align-self: auto;
     }

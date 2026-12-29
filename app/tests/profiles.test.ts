@@ -50,7 +50,7 @@ beforeAll(async () => {
     const site = (
         await db
             .insert(s.festival_site)
-            .values({ festival_site_name: tag, location: [0, 0] })
+            .values({ festival_site_name: tag, location: [0, 0], time_zone: 'UTC' })
             .returning({ id: s.festival_site.festival_site_id })
     )[0]
     const festival = (

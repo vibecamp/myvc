@@ -8,6 +8,7 @@ import useForm, { fieldToProps } from '@/hooks/useForm'
 import { isFirstLoad } from '@/hooks/usePromise'
 import { useStore } from '@/hooks/useStore'
 import { vibefetch } from '@/lib/fetch'
+import { MAX_ADDRESS } from '@/lib/limits'
 import { SETTINGS_PATH } from '@/lib/routes'
 import { applyTheme, readTheme, type Theme } from '@/lib/theme'
 import { classNames, DEFAULT_FORM_ERROR } from '@/lib/ui'
@@ -20,6 +21,7 @@ import RadioGroup from '../core/RadioGroup'
 import { useNav } from '../NavStack'
 import PageLoading from '../PageLoading'
 import { useProfileChoices } from '../people/InlineEdit'
+import { useToast } from '../Toast'
 
 export default function SettingsPage() {
     const flash = useSearchParams().get('flash') === 'visibility'
@@ -56,23 +58,28 @@ function AccountSettings() {
     return (
         <>
             <div className='credential-row'>
-                <div className='credential-text'>
-                    <span className='label'>{t('common.emailAddressLabel')}</span>
-                    <span className='value'>{accountInfo.email_address}</span>
-                </div>
-                <Button onClick={() => setEditing('email')} isCompact>
-                    {t('account.changeEmail')}
+                <Input
+                    label={t('common.emailAddressLabel')}
+                    value={accountInfo.email_address}
+                    onChange={() => {}}
+                    readOnly
+                />
+                <Button label={t('account.changeEmail')} onClick={() => setEditing('email')}>
+                    {t('common.change')}
                 </Button>
             </div>
             <div className='credential-row'>
-                <div className='credential-text'>
-                    <span className='label'>{t('common.passwordLabel')}</span>
-                    <span className='value'>{t('account.passwordMask')}</span>
-                </div>
-                <Button onClick={() => setEditing('password')} isCompact>
-                    {t('account.changePassword')}
+                <Input
+                    label={t('common.passwordLabel')}
+                    value={t('account.passwordMask')}
+                    onChange={() => {}}
+                    readOnly
+                />
+                <Button label={t('account.changePassword')} onClick={() => setEditing('password')}>
+                    {t('common.change')}
                 </Button>
             </div>
+            <AddressField saved={accountInfo.address ?? ''} />
 
             <Modal
                 isOpen={editing === 'email'}
@@ -90,6 +97,38 @@ function AccountSettings() {
                 {() => <PasswordEditor stopEditing={stopEditing} />}
             </Modal>
         </>
+    )
+}
+
+function AddressField({ saved }: { saved: string }) {
+    const store = useStore()
+    const toast = useToast()
+    const [address, setAddress] = useState(saved)
+
+    const save = async () => {
+        if (address.trim() === saved) return
+        const { status } = await vibefetch(store.jwt, '/account/update-address', 'put', { address })
+        if (status !== 200) return toast(DEFAULT_FORM_ERROR)
+        await store.accountInfo.load()
+    }
+
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault()
+                void save()
+            }}
+        >
+            <Input
+                label={t('account.addressLabel')}
+                autoComplete='street-address'
+                maxLength={MAX_ADDRESS}
+                value={address}
+                onChange={setAddress}
+                onBlur={save}
+            />
+            <p className='muted small'>{t('account.addressPrompt')}</p>
+        </form>
     )
 }
 

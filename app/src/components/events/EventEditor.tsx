@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react'
+import { Fragment, type ReactNode, useRef, useState } from 'react'
 import { fill } from '@/copy/fill'
 import { t } from '@/copy/t'
 import type { Tables } from '@/db/types'
@@ -9,11 +9,17 @@ import useForm, { fieldToProps } from '@/hooks/useForm'
 import { type DayjsEvent, useStore } from '@/hooks/useStore'
 import dayjs, { type Dayjs } from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
-import { checkInProgressEventOverlap, festivalOf } from '@/lib/rules'
+import {
+    checkInProgressEventOverlap,
+    currentFestival,
+    festivalOf,
+    upcomingFestival,
+} from '@/lib/rules'
+import { fromWallClock, toWallClock } from '@/lib/timeZones'
 import { DEFAULT_FORM_ERROR } from '@/lib/ui'
 import Button from '../core/Button'
 import Checkbox from '../core/Checkbox'
-import DateTimeField, { formatNoTimezone } from '../core/DateTimeField'
+import DateTimeRange from '../core/DateTimeRange'
 import ErrorMessage from '../core/ErrorMessage'
 import InfoBlurb from '../core/InfoBlurb'
 import InfoButton from '../core/InfoButton'
@@ -25,13 +31,17 @@ import MapInset from '../map/MapInset'
 import { useToast } from '../Toast'
 import EventDeletionModal from './EventDeletionModal'
 import EventOverlapModal from './EventOverlapModal'
+import TimeZoneButton from './TimeZoneButton'
 
 type InProgressEvent = {
     event_id: Tables['event']['event_id'] | undefined
     name: string
     description: string
+    // wall clocks, so a time stays as typed when its zone changes
     start_datetime: Dayjs | null
     end_datetime: Dayjs | null
+    // null follows the festival
+    time_zone: string | null
     location_id: Tables['location']['location_id'] | null
     tags: Tables['event']['tags']
     av_needs: string | null
@@ -108,6 +118,7 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                   description: '',
                   start_datetime: null,
                   end_datetime: null,
+                  time_zone: null,
                   location_id: null,
                   tags: [],
                   av_needs: null,
@@ -117,13 +128,55 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                   event_id: eventBeingEdited.event_id,
                   name: eventBeingEdited.name,
                   description: eventBeingEdited.description,
-                  start_datetime: eventBeingEdited.start_datetime,
-                  end_datetime: eventBeingEdited.end_datetime,
+                  start_datetime: toWallClock(
+                      eventBeingEdited.start_datetime,
+                      eventBeingEdited.time_zone,
+                  ),
+                  end_datetime:
+                      eventBeingEdited.end_datetime &&
+                      toWallClock(eventBeingEdited.end_datetime, eventBeingEdited.time_zone),
+                  time_zone: eventBeingEdited.time_zone,
                   location_id: eventBeingEdited.location_id,
                   tags: eventBeingEdited.tags,
                   av_needs: eventBeingEdited.av_needs,
                   public: eventBeingEdited.public,
               }
+
+    const festivalAt = (start: Dayjs | null) =>
+        start != null
+            ? festivals?.find((f) => festivalOf(fromWallClock(start, f.time_zone), [f]))
+            : undefined
+    const zoneOf = (event: Pick<InProgressEvent, 'time_zone' | 'start_datetime'>) =>
+        event.time_zone ??
+        (festivalAt(event.start_datetime) ?? currentFestival(festivals))?.time_zone
+
+    // a time left as it was keeps its exact moment, which a repeated hour wouldn't give back
+    const instantOf = (
+        wallClock: Dayjs | null,
+        timeZone: string,
+        saved: Dayjs | null | undefined,
+        after?: Dayjs | null,
+    ) => {
+        if (!wallClock) return null
+        const kept =
+            eventBeingEdited !== 'new' &&
+            eventBeingEdited.time_zone === timeZone &&
+            saved &&
+            toWallClock(saved, timeZone).isSame(wallClock)
+        return kept ? saved : fromWallClock(wallClock, timeZone, after)
+    }
+    const timesOf = (event: InProgressEvent) => {
+        const zone = zoneOf(event) ?? 'UTC'
+        const saved = eventBeingEdited === 'new' ? undefined : eventBeingEdited
+        const start_datetime = instantOf(event.start_datetime, zone, saved?.start_datetime)
+        const end_datetime = instantOf(
+            event.end_datetime,
+            zone,
+            saved?.end_datetime,
+            start_datetime,
+        )
+        return { start_datetime, end_datetime }
+    }
 
     const {
         state: confirmingOverlap,
@@ -157,9 +210,15 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                     return t('eventEditor.startRequired')
                 }
             },
-            end_datetime: (val, { start_datetime }) => {
-                if (start_datetime != null && val != null && start_datetime >= val) {
+            end_datetime: (_, event) => {
+                const { start_datetime, end_datetime } = timesOf(event)
+                if (start_datetime && end_datetime && !start_datetime.isBefore(end_datetime)) {
                     return t('eventEditor.endBeforeStart')
+                }
+            },
+            time_zone: (_, event) => {
+                if (zoneOf(event) == null) {
+                    return t('validation.required')
                 }
             },
             location_id: (val) => {
@@ -174,7 +233,7 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                 }
             },
         },
-        submit: async ({ start_datetime, end_datetime, ...event }) => {
+        submit: async (event) => {
             if (overlappingEvents.length > 0 && !overlapConfirmed.current) {
                 openOverlapModal()
                 return
@@ -182,7 +241,7 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
             overlapConfirmed.current = false
 
             const { location_id } = event
-            if (start_datetime == null || location_id == null) {
+            if (start_datetime == null || location_id == null || timeZone == null) {
                 return
             }
 
@@ -194,8 +253,9 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                     ...event,
                     location_id,
                     av_needs,
-                    start_datetime: formatNoTimezone(start_datetime),
-                    end_datetime: formatNoTimezone(end_datetime) ?? null,
+                    start_datetime: start_datetime.toISOString(),
+                    end_datetime: end_datetime?.toISOString() ?? null,
+                    time_zone: timeZone,
                 },
             })
             if (res.status === 400 && !event.public) {
@@ -211,16 +271,20 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
         },
     })
 
+    const { start_datetime, end_datetime } = timesOf(inProgressEvent)
+    const festival =
+        (start_datetime && festivalOf(start_datetime, festivals)) ?? upcomingFestival(festivals)
+    const suggestedStart = dayjs
+        .utc(festival?.start_date ?? dayjs().format('YYYY-MM-DD'))
+        .add(12, 'hour')
+    const timeZone = zoneOf(inProgressEvent)
+
     const confirmOverlap = () => {
         overlapConfirmed.current = true
         closeOverlapModal()
         handleSubmit()
     }
 
-    const start = fields.start_datetime.value
-    const festival =
-        (start != null ? festivalOf(start, festivals) : undefined) ??
-        festivals?.find((f) => !f.end_date.isBefore(dayjs.utc(), 'day'))
     // the server also lets the previous festival's ticket holders in
     const previous = festival && festivals?.[festivals.indexOf(festival) - 1]
     const visibilityOptions: readonly { value: boolean; label: ReactNode }[] = [
@@ -250,12 +314,15 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
         ? locationsById.get(fields.location_id.value)
         : undefined
 
-    const overlappingEvents = useMemo(() => {
-        if (!inProgressEvent.start_datetime || !selected || selected.can_host_multiple_events) {
-            return []
-        }
-        return allEvents?.filter((e) => checkInProgressEventOverlap(inProgressEvent, e)) ?? []
-    }, [allEvents, inProgressEvent, selected])
+    const overlappingEvents =
+        !selected || selected.can_host_multiple_events
+            ? []
+            : (allEvents?.filter((e) =>
+                  checkInProgressEventOverlap(
+                      { ...inProgressEvent, start_datetime, end_datetime },
+                      e,
+                  ),
+              ) ?? [])
 
     return (
         <form onSubmit={handleSubmit} noValidate className='stack'>
@@ -272,18 +339,34 @@ export default function EventEditor({ eventBeingEdited, onDone, onDeleted }: Pro
                 {...fieldToProps(fields.description)}
             />
 
-            <DateTimeField
-                label={t('eventEditor.startLabel')}
+            <DateTimeRange
+                label={t('events.compactWhenHeading')}
                 disabled={submitting}
-                {...fieldToProps(fields.start_datetime)}
-            />
-
-            <DateTimeField
-                label={t('eventEditor.endLabel')}
-                disabled={submitting}
-                min={fields.start_datetime.value}
-                {...fieldToProps(fields.end_datetime)}
-            />
+                value={{ start: start_datetime, end: end_datetime }}
+                timeZone={timeZone ?? 'UTC'}
+                initial={suggestedStart}
+                onChange={(range) => {
+                    fields.start_datetime.set(range.start)
+                    fields.end_datetime.set(range.end)
+                }}
+                onBlur={() => {
+                    fields.start_datetime.activateValidation()
+                    fields.end_datetime.activateValidation()
+                }}
+                error={
+                    fields.start_datetime.error ??
+                    fields.end_datetime.error ??
+                    fields.time_zone.error
+                }
+            >
+                <TimeZoneButton
+                    value={timeZone}
+                    at={inProgressEvent.start_datetime ?? suggestedStart}
+                    suggested={festival ? [festival.time_zone] : []}
+                    onChange={fields.time_zone.set}
+                    disabled={submitting}
+                />
+            </DateTimeRange>
 
             <LocationPicker
                 currentId={initial.location_id}

@@ -8,7 +8,7 @@ import { useStore } from '@/hooks/useStore'
 import dayjs from '@/lib/dayjs'
 import { isMapped } from '@/lib/locations'
 import { imagePath, MAP_PATH } from '@/lib/routes'
-import { festivalOf } from '@/lib/rules'
+import { currentFestival, festivalOf } from '@/lib/rules'
 import FadeInImage from '../core/FadeInImage'
 import EventCard from '../events/Event'
 import EventDescription from '../events/EventDescription'
@@ -33,8 +33,7 @@ export default function LocationDetails({ locationId }: { locationId: string }) 
     if (location == null || !isMapped(location)) return <PageLoading error={kind === 'error'} />
 
     const festivals = store.festivals
-    const festival =
-        festivals?.find((f) => !f.end_date.isBefore(dayjs.utc(), 'day')) ?? festivals?.at(-1)
+    const festival = currentFestival(festivals)
     const now = dayjs()
     const events = (store.allEvents.state.result ?? []).filter(
         (e) =>

@@ -43,7 +43,12 @@
  "sequences": {},
  "tables": {
   "public.account": {
-   "checkConstraints": {},
+   "checkConstraints": {
+    "account_address_check": {
+     "name": "account_address_check",
+     "value": "btrim(address) <> ''::text"
+    }
+   },
    "columns": {
     "account_id": {
      "default": "gen_random_uuid()",
@@ -51,6 +56,12 @@
      "notNull": true,
      "primaryKey": true,
      "type": "uuid"
+    },
+    "address": {
+     "name": "address",
+     "notNull": false,
+     "primaryKey": false,
+     "type": "text"
     },
     "email_address": {
      "name": "email_address",
@@ -1974,7 +1985,7 @@
      "name": "end_datetime",
      "notNull": false,
      "primaryKey": false,
-     "type": "timestamp"
+     "type": "timestamp with time zone"
     },
     "event_id": {
      "default": "gen_random_uuid()",
@@ -2019,7 +2030,7 @@
      "name": "start_datetime",
      "notNull": true,
      "primaryKey": false,
-     "type": "timestamp"
+     "type": "timestamp with time zone"
     },
     "tags": {
      "default": "'{\"RAY\"}'",
@@ -2027,6 +2038,12 @@
      "notNull": true,
      "primaryKey": false,
      "type": "text[]"
+    },
+    "time_zone": {
+     "name": "time_zone",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
     },
     "will_be_filmed": {
      "default": false,
@@ -2360,6 +2377,12 @@
      "notNull": true,
      "primaryKey": false,
      "type": "point"
+    },
+    "time_zone": {
+     "name": "time_zone",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "text"
     }
    },
    "compositePrimaryKeys": {},

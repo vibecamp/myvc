@@ -8,7 +8,7 @@ import { useStore } from '@/hooks/useStore'
 import dayjs from '@/lib/dayjs'
 import { nameError, twitterError } from '@/lib/profile'
 import { FLASH_VISIBILITY_PATH, imagePath, PEOPLE_PATH } from '@/lib/routes'
-import { festivalOf } from '@/lib/rules'
+import { currentFestival, festivalOf } from '@/lib/rules'
 import { normalizeTwitterHandle, twitterUrl } from '@/lib/twitter'
 import { classNames, DEFAULT_FORM_ERROR } from '@/lib/ui'
 import Button from '../core/Button'
@@ -45,8 +45,7 @@ export default function PersonPage({ accountId }: { accountId: string }) {
     }
 
     const festivals = store.festivals
-    const festival =
-        festivals?.find((f) => !f.end_date.isBefore(dayjs.utc(), 'day')) ?? festivals?.at(-1)
+    const festival = currentFestival(festivals)
     const now = dayjs()
     const hosting = (store.allEvents.state.result ?? []).filter(
         (e) =>

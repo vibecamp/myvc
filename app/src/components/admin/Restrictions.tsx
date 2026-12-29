@@ -3,8 +3,6 @@
 import type { ReactNode } from 'react'
 import type { AdminTicketType, Restrictions, TicketAdminData } from '@/contract/route-types'
 import { t } from '@/copy/t'
-import type { Dayjs } from '@/lib/dayjs'
-import { fromPicker, toPicker } from '@/lib/pickerTime'
 import { addonProducts, productOf, supplyCaps } from '@/lib/ticketAdmin'
 import Checkbox from '../core/Checkbox'
 import DateTimeField from '../core/DateTimeField'
@@ -15,7 +13,7 @@ import { MAX_PER_PERSON, MAX_SUPPLY, Section, type Validation, wholeNumber } fro
 
 // every restriction keeps its fields while switched off, so switching it back on loses nothing
 export type RestrictionDraft = {
-    window: { on: boolean; from: Dayjs | null; to: Dayjs | null }
+    window: { on: boolean; from: string | null; to: string | null }
     approval: { on: boolean; id: string }
     perPerson: { on: boolean; max: string }
     cap: { on: boolean } & CapDraft
@@ -46,8 +44,8 @@ export function restrictionDraft(type: AdminTicketType, data: TicketAdminData): 
     return {
         window: {
             on: !!(type.available_from || type.available_to),
-            from: toPicker(type.available_from),
-            to: toPicker(type.available_to),
+            from: type.available_from,
+            to: type.available_to,
         },
         approval: {
             on: type.required_application_form_id != null,
@@ -75,7 +73,7 @@ export const restrictionKey = ({ window, approval, perPerson, cap, excludes }: R
     ])
 
 const windowBad = ({ from, to }: RestrictionDraft['window']) =>
-    !(from || to) || (!!from && !!to && !from.isBefore(to))
+    !(from || to) || (!!from && !!to && Date.parse(from) >= Date.parse(to))
 
 // null while anything switched on is still incomplete
 export function restrictionsOf(draft: RestrictionDraft): Restrictions | null {
@@ -90,7 +88,7 @@ export function restrictionsOf(draft: RestrictionDraft): Restrictions | null {
         (excludes.on && excludes.ids.length === 0)
     if (incomplete) return null
     return {
-        window: window.on ? { from: fromPicker(window.from), to: fromPicker(window.to) } : null,
+        window: window.on ? { from: window.from, to: window.to } : null,
         approval: approval.on ? { application_id: approval.id } : null,
         per_account: perPerson.on && perAccount != null ? { max: perAccount } : null,
         capped: !cap.on

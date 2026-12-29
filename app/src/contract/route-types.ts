@@ -38,6 +38,11 @@ export type Routes = {
             jwt: string | null
         }
     }
+    '/account/update-address': {
+        method: 'put'
+        body: Pick<Tables['account'], 'address'>
+        response: null
+    }
     '/login': {
         method: 'post'
         body: {
@@ -255,7 +260,7 @@ export type Routes = {
         method: 'get'
         body: undefined
         response: {
-            festivals: Tables['festival'][]
+            festivals: FestivalJson[]
             locations: LocationJson[]
             location_categories: Tables['location_category'][]
             map: ImageRef | null
@@ -297,6 +302,8 @@ export type PersonJson = {
     visibility: ProfileVisibility | null
     is_self: boolean
 }
+
+export type FestivalJson = Tables['festival'] & Pick<Tables['festival_site'], 'time_zone'>
 
 export type LocationJson = Tables['location'] & { images: ImageRef[] }
 

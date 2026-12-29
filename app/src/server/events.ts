@@ -7,6 +7,7 @@ import type { Tables } from '@/db/types'
 import dayjs from '@/lib/dayjs'
 import type { Status } from '@/lib/define-route'
 import { festivalOf } from '@/lib/rules'
+import { isTimeZone } from '@/lib/timeZones'
 import { avNeedsEmail, sendMail } from './mail'
 
 type AccountId = Tables['account']['account_id']
@@ -29,8 +30,13 @@ export async function getAllEvents(
                 festival_id: s.festival.festival_id,
                 start_date: s.festival.start_date,
                 end_date: s.festival.end_date,
+                time_zone: s.festival_site.time_zone,
             })
             .from(s.festival)
+            .innerJoin(
+                s.festival_site,
+                eq(s.festival_site.festival_site_id, s.festival.festival_site_id),
+            )
             .orderBy(s.festival.start_date),
         viewerAccountId == null
             ? []
@@ -50,7 +56,7 @@ export async function getAllEvents(
     ])
     const heldIds = new Set(held.map((h) => h.festival_id))
     // last festival's attendees can already see what's planned for the next one
-    const forTicketHolders = (start: Date | string) => {
+    const forTicketHolders = (start: string) => {
         const festival = festivalOf(start, festivals)
         const previous = festival && festivals[festivals.indexOf(festival) - 1]
         return (
@@ -67,6 +73,7 @@ export async function getAllEvents(
           event.description,
           event.start_datetime,
           event.end_datetime,
+          event.time_zone,
           event.location_id,
           location.name as location_name,
           event.event_id,
@@ -92,6 +99,7 @@ export async function getAllEvents(
           event.description,
           event.start_datetime,
           event.end_datetime,
+          event.time_zone,
           location.name,
           event.location_id,
           event.event_id,
@@ -114,7 +122,7 @@ export async function getAllEvents(
         (e) =>
             e.public ||
             e.created_by_account_id === viewerAccountId ||
-            forTicketHolders(e.start_datetime),
+            forTicketHolders(stringifyDate(e.start_datetime)),
     )
 
     return visible.map(({ bookmarks, ...e }) => ({
@@ -129,10 +137,25 @@ export async function getAllEvents(
 const recentlySavedEventsJson = new Set<string>()
 setInterval(() => recentlySavedEventsJson.clear(), 1_000).unref()
 
+const FIRST_DATE = '1900'
+
+const placeAndTime = z
+    .object({
+        location_id: z.uuid(),
+        start_datetime: z.iso.datetime().refine((start) => start >= FIRST_DATE),
+        end_datetime: z.iso.datetime().nullable(),
+        time_zone: z.string().refine(isTimeZone),
+    })
+    .refine((e) => !e.end_datetime || Date.parse(e.start_datetime) < Date.parse(e.end_datetime))
+
 export async function saveEvent(
     account_id: AccountId,
     event: Routes['/event/save']['body']['event'],
 ): Promise<Status> {
+    // tabs left open from before time zones existed send local times without one
+    if (!placeAndTime.safeParse(event).success) {
+        return 400
+    }
     const eventJson = JSON.stringify(event)
     if (recentlySavedEventsJson.has(eventJson)) {
         return 200
@@ -147,15 +170,12 @@ export async function saveEvent(
         description: event.description,
         start_datetime: event.start_datetime,
         end_datetime: event.end_datetime,
+        time_zone: event.time_zone,
         location_id: event.location_id,
         tags: event.tags,
         av_needs,
         public: event.public,
         last_modified,
-    }
-
-    if (!z.uuid().safeParse(event.location_id).success) {
-        return 400
     }
 
     return transaction(async (tx) => {
@@ -169,8 +189,16 @@ export async function saveEvent(
 
         if (!event.public) {
             const festivals = await tx
-                .select({ start_date: s.festival.start_date, end_date: s.festival.end_date })
+                .select({
+                    start_date: s.festival.start_date,
+                    end_date: s.festival.end_date,
+                    time_zone: s.festival_site.time_zone,
+                })
                 .from(s.festival)
+                .innerJoin(
+                    s.festival_site,
+                    eq(s.festival_site.festival_site_id, s.festival.festival_site_id),
+                )
             if (festivalOf(event.start_datetime, festivals) == null) {
                 return 400
             }
@@ -285,6 +313,7 @@ async function notifyAvNeeds(
         description: string
         start_datetime: string
         end_datetime: string | null
+        time_zone: string
         location_id: string
         av_needs: string
     },
@@ -304,8 +333,9 @@ async function notifyAvNeeds(
                 {
                     name: event.name,
                     description: event.description,
-                    start_datetime: new Date(event.start_datetime),
-                    end_datetime: event.end_datetime ? new Date(event.end_datetime) : null,
+                    start_datetime: event.start_datetime,
+                    end_datetime: event.end_datetime,
+                    time_zone: event.time_zone,
                     av_needs: event.av_needs,
                 },
                 { name: primaryAttendee?.name ?? null, email_address: account.email_address },

@@ -12,7 +12,6 @@ import {
 } from 'react'
 import type { VibeJWTPayload } from '@/contract/misc'
 import type { Routes } from '@/contract/route-types'
-import type { Tables } from '@/db/types'
 import dayjs, { type Dayjs } from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
 import { decodeJwtPayload } from '@/lib/jwt'
@@ -21,11 +20,6 @@ import { imagePath } from '@/lib/routes'
 import { clearSignedInMark, JWT_STORAGE_KEY } from '@/lib/session'
 import { preloadImage } from './useImageReady'
 import { usePromise } from './usePromise'
-
-export type DayjsFestival = Omit<Tables['festival'], 'start_date' | 'end_date'> & {
-    start_date: Dayjs
-    end_date: Dayjs
-}
 
 type EventsResponseItem = Routes['/events']['response']['events'][number]
 
@@ -84,20 +78,7 @@ function useNewStoreInstance() {
         [],
     )
 
-    const festivals = useMemo(
-        () =>
-            reference.state.result?.festivals
-                .map(
-                    (f): DayjsFestival => ({
-                        ...f,
-                        start_date: dayjs.utc(f.start_date),
-                        end_date: dayjs.utc(f.end_date),
-                    }),
-                )
-                .sort((a, b) => a.start_date.valueOf() - b.start_date.valueOf()),
-        [reference.state.result],
-    )
-
+    const festivals = reference.state.result?.festivals
     const locations = reference.state.result?.locations
     const achievements = reference.state.result?.achievements
     // fetched up front so avatars can show their achievement and cut its shape out on first paint

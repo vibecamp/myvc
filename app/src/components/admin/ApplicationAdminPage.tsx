@@ -5,10 +5,8 @@ import type { AdminApplication } from '@/contract/route-types'
 import { t } from '@/copy/t'
 import { useApplicationAdmin } from '@/hooks/useAdminData'
 import { useStore } from '@/hooks/useStore'
-import type { Dayjs } from '@/lib/dayjs'
 import { vibefetch } from '@/lib/fetch'
 import { MAX_NAME } from '@/lib/limits'
-import { fromPicker, toPicker } from '@/lib/pickerTime'
 import { adminApplicationPath } from '@/lib/routes'
 import Button from '../core/Button'
 import DateTimeField from '../core/DateTimeField'
@@ -28,16 +26,16 @@ import { useTab } from './useTab'
 type Draft = {
     title: string
     description: string
-    opens_at: Dayjs | null
-    closes_at: Dayjs | null
+    opens_at: string | null
+    closes_at: string | null
     questions: string[]
 }
 
 const draftOf = (a: AdminApplication): Draft => ({
     title: a.title,
     description: a.description ?? '',
-    opens_at: toPicker(a.opens_at),
-    closes_at: toPicker(a.closes_at),
+    opens_at: a.opens_at,
+    closes_at: a.closes_at,
     questions: a.questions.length > 0 ? a.questions : [''],
 })
 
@@ -72,9 +70,8 @@ function Editor({ application, source }: { application: AdminApplication; source
     )
     const { draft, set, v } = editor
 
-    const opens = fromPicker(draft.opens_at)
-    const closes = fromPicker(draft.closes_at)
-    const datesBad = !!opens && !!closes && opens >= closes
+    const { opens_at, closes_at } = draft
+    const datesBad = !!opens_at && !!closes_at && Date.parse(opens_at) >= Date.parse(closes_at)
     const questions = questionsIn(draft)
     const valid = !!draft.title.trim() && !datesBad && !questions.some(questionBad)
 
@@ -83,8 +80,8 @@ function Editor({ application, source }: { application: AdminApplication; source
             application_id,
             title: draft.title.trim(),
             description: draft.description,
-            opens_at: opens,
-            closes_at: closes,
+            opens_at,
+            closes_at,
             questions: questions.map((q) => q.trim()),
         })
         if (res.status === 409) await source.load()
