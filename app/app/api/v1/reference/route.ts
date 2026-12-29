@@ -1,7 +1,8 @@
-import { asc, desc, eq, getTableColumns } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import { db } from '@/db'
 import * as s from '@/db/schema'
 import { defineRoute } from '@/lib/define-route'
+import { allFestivals } from '@/server/festivals'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,17 +15,7 @@ export const { GET } = defineRoute({
     handler: async () => {
         const [festivals, locations, location_categories, images, maps, achievements] =
             await Promise.all([
-                db
-                    .select({
-                        ...getTableColumns(s.festival),
-                        time_zone: s.festival_site.time_zone,
-                    })
-                    .from(s.festival)
-                    .innerJoin(
-                        s.festival_site,
-                        eq(s.festival_site.festival_site_id, s.festival.festival_site_id),
-                    )
-                    .orderBy(asc(s.festival.start_date)),
+                allFestivals(),
                 db.select().from(s.location),
                 db.select().from(s.location_category).orderBy(s.location_category.sort_order),
                 db

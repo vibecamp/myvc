@@ -1,6 +1,6 @@
 'use client'
 
-import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import useAnchoredMenu from '@/hooks/useAnchoredMenu'
 import { classNames } from '@/lib/ui'
 import ErrorMessage from './ErrorMessage'
@@ -27,10 +27,11 @@ const TITLE_INSET = 17
 export default function Select(props: Props) {
     const { label, labelledBy, placeholder, options, error, disabled, isTitle } = props
     const id = useId()
-    const trigger = useRef<HTMLButtonElement>(null)
-    const menu = useRef<HTMLDivElement>(null)
+    const { anchor, menu, open, setOpen } = useAnchoredMenu<HTMLButtonElement>({
+        matchWidth: !isTitle,
+        inset: isTitle ? TITLE_INSET : 0,
+    })
     const typed = useRef({ text: '', at: 0 })
-    const [open, setOpen] = useState(false)
     const [active, setActive] = useState(0)
     const chosen = options.filter((o) =>
         props.multiple ? props.value.includes(o.id) : o.id === props.value,
@@ -39,7 +40,7 @@ export default function Select(props: Props) {
 
     const show = () => {
         // Safari doesn't focus a clicked button, and the arrow keys need focus here
-        trigger.current?.focus()
+        anchor.current?.focus()
         setActive(Math.max(0, chosen[0] ? options.indexOf(chosen[0]) : 0))
         setOpen(true)
     }
@@ -56,19 +57,9 @@ export default function Select(props: Props) {
         if (option.id !== props.value) props.onChange(option.id)
     }
 
-    const close = useCallback(() => setOpen(false), [])
-    useAnchoredMenu({
-        open,
-        anchor: trigger,
-        menu,
-        onClose: close,
-        matchWidth: !isTitle,
-        inset: isTitle ? TITLE_INSET : 0,
-    })
-
     useEffect(() => {
         if (open) menu.current?.children[active]?.scrollIntoView({ block: 'nearest' })
-    }, [open, active])
+    }, [open, active, menu])
 
     const onKeyDown = (e: KeyboardEvent) => {
         const last = options.length - 1
@@ -121,7 +112,7 @@ export default function Select(props: Props) {
                 </span>
             )}
             <button
-                ref={trigger}
+                ref={anchor}
                 type='button'
                 role='combobox'
                 className='select-trigger'

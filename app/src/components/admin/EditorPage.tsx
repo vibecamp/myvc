@@ -59,7 +59,7 @@ export default function EditorPage<D extends object>(props: {
             if (nextId == null) return false
             const outcome = await refresh(nextId)
             if (outcome === true) editor.accept()
-            if (outcome) toast(t('admin.saved'))
+            if (outcome) toast(t('common.saved'))
             return outcome
         })
     }

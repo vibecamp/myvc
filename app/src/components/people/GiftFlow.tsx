@@ -10,7 +10,6 @@ import { matchesSearch } from '@/lib/search'
 import { DEFAULT_FORM_ERROR } from '@/lib/ui'
 import type { OwnedTicket } from '@/server/tickets'
 import Button from '../core/Button'
-import ErrorMessage from '../core/ErrorMessage'
 import Icon from '../core/Icon'
 import Modal from '../core/Modal'
 import SearchField from '../core/SearchField'
@@ -38,7 +37,6 @@ export default function GiftFlow({ isOpen, onClose, onGifted, ticket, recipient 
     const [chosenPerson, setChosenPerson] = useState<PersonJson | undefined>(recipient)
     const [query, setQuery] = useState('')
     const [busy, setBusy] = useState(false)
-    const [error, setError] = useState<string>()
 
     const people = (store.people.state.result ?? []).filter(
         (p) =>
@@ -55,7 +53,7 @@ export default function GiftFlow({ isOpen, onClose, onGifted, ticket, recipient 
         })
         if (status !== 200) {
             setBusy(false)
-            setError(DEFAULT_FORM_ERROR)
+            toast(DEFAULT_FORM_ERROR)
             return
         }
         await Promise.all([store.accountInfo.load(), store.people.load()])
@@ -133,7 +131,6 @@ export default function GiftFlow({ isOpen, onClose, onGifted, ticket, recipient 
                         </div>
                         <p className='gift-warning'>{t('gift.irreversible')}</p>
                         <div className='stack tight sheet-actions'>
-                            <ErrorMessage error={error} />
                             <Button isPrimary isLoading={busy} onClick={confirm}>
                                 <Icon name='gift' />
                                 {t('gift.confirm')}

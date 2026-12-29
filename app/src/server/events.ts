@@ -6,8 +6,10 @@ import * as s from '@/db/schema'
 import type { Tables } from '@/db/types'
 import dayjs from '@/lib/dayjs'
 import type { Status } from '@/lib/define-route'
+import { inOrder } from '@/lib/period'
 import { festivalOf } from '@/lib/rules'
 import { isTimeZone } from '@/lib/timeZones'
+import { allFestivals } from './festivals'
 import { avNeedsEmail, sendMail } from './mail'
 
 type AccountId = Tables['account']['account_id']
@@ -25,19 +27,7 @@ export async function getAllEvents(
     viewerAccountId?: AccountId,
 ): Promise<Routes['/events']['response']['events']> {
     const [festivals, held] = await Promise.all([
-        db
-            .select({
-                festival_id: s.festival.festival_id,
-                start_date: s.festival.start_date,
-                end_date: s.festival.end_date,
-                time_zone: s.festival_site.time_zone,
-            })
-            .from(s.festival)
-            .innerJoin(
-                s.festival_site,
-                eq(s.festival_site.festival_site_id, s.festival.festival_site_id),
-            )
-            .orderBy(s.festival.start_date),
+        allFestivals(),
         viewerAccountId == null
             ? []
             : db
@@ -146,7 +136,7 @@ const placeAndTime = z
         end_datetime: z.iso.datetime().nullable(),
         time_zone: z.string().refine(isTimeZone),
     })
-    .refine((e) => !e.end_datetime || Date.parse(e.start_datetime) < Date.parse(e.end_datetime))
+    .refine((e) => inOrder({ start: e.start_datetime, end: e.end_datetime }))
 
 export async function saveEvent(
     account_id: AccountId,
@@ -188,17 +178,7 @@ export async function saveEvent(
         const selectable = place.events_allowed && place.deleted_at == null
 
         if (!event.public) {
-            const festivals = await tx
-                .select({
-                    start_date: s.festival.start_date,
-                    end_date: s.festival.end_date,
-                    time_zone: s.festival_site.time_zone,
-                })
-                .from(s.festival)
-                .innerJoin(
-                    s.festival_site,
-                    eq(s.festival_site.festival_site_id, s.festival.festival_site_id),
-                )
+            const festivals = await allFestivals(tx)
             if (festivalOf(event.start_datetime, festivals) == null) {
                 return 400
             }

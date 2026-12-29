@@ -8,7 +8,7 @@ import { useStore } from '@/hooks/useStore'
 import dayjs from '@/lib/dayjs'
 import { isMapped } from '@/lib/locations'
 import { imagePath, MAP_PATH } from '@/lib/routes'
-import { currentFestival, festivalOf } from '@/lib/rules'
+import { currentFestival, isDuring } from '@/lib/rules'
 import FadeInImage from '../core/FadeInImage'
 import EventCard from '../events/Event'
 import EventDescription from '../events/EventDescription'
@@ -39,7 +39,7 @@ export default function LocationDetails({ locationId }: { locationId: string }) 
         (e) =>
             e.location_id === location.location_id &&
             festival != null &&
-            festivalOf(e.start_datetime, [festival]) === festival,
+            isDuring(festival, e.start_datetime),
     )
     const ended = (e: (typeof events)[number]) => (e.end_datetime ?? e.start_datetime).isBefore(now)
     const upcoming = events.filter((e) => !ended(e))

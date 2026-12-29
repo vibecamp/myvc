@@ -19,7 +19,6 @@ type Props = Omit<CommonFieldProps<string>, 'value'> & {
     placeholder?: string
     type?: HTMLInputTypeAttribute
     multiline?: boolean
-    readOnly?: boolean
     maxLength?: number
     autoComplete?: InputHTMLAttributes<HTMLInputElement>['autoComplete']
     inputMode?: InputHTMLAttributes<HTMLInputElement>['inputMode']
@@ -38,7 +37,6 @@ export default function Input({
     placeholder,
     error,
     multiline,
-    readOnly,
     type,
     autoComplete,
     maxLength,
@@ -72,7 +70,6 @@ export default function Input({
         onFocus: handleFocus,
         onBlur: handleBlur,
         disabled,
-        readOnly,
         maxLength,
         'aria-invalid': !!error,
     }

@@ -40,11 +40,7 @@ export default function OwnedTicketPage({ view = 'detail' }: { view?: 'detail' |
             (r) =>
                 r.ticket_type_id === ticket.purchase_type_id &&
                 catalog.products.some(
-                    (p) =>
-                        p.purchase_type_id === r.addon_type_id &&
-                        p.sale_enabled &&
-                        !p.hidden_from_ui &&
-                        p.available > 0,
+                    (p) => p.purchase_type_id === r.addon_type_id && p.available > 0,
                 ),
         )
 

@@ -1,61 +1,63 @@
 'use client'
 
-import { type KeyboardEvent, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { t } from '@/copy/t'
 import useAnchoredMenu from '@/hooks/useAnchoredMenu'
-import { DAY, formatMinutes, parseTime } from '@/lib/clock'
+import { minutesOf, parseTime } from '@/lib/clock'
+import type { Dayjs } from '@/lib/dayjs'
 import { classNames } from '@/lib/ui'
 
-// minutes since midnight, running past 24 hours for times on the following day
-export type TimeOption = { minutes: number; note?: string }
+export type TimeOption = { at: Dayjs; note?: string }
 
-export const EVERY_QUARTER_HOUR: readonly TimeOption[] = Array.from(
-    { length: DAY / 15 },
-    (_, i) => ({ minutes: i * 15 }),
-)
+const QUARTER_HOURS = Array.from({ length: 24 * 4 }, (_, i) => i * 15)
 
 type Props = {
     label: string
-    value: number | null
-    // where the list opens when no time is chosen
-    initial: number
+    value: Dayjs | null
+    // the day a time lands on and where the list opens, when none is chosen
+    initial: Dayjs
     options?: readonly TimeOption[]
-    // settles whether a typed 3 means morning or afternoon
-    after?: number
-    // a listed time says which day it's on, a typed one doesn't
-    onChange: (minutes: number, listed: boolean) => void
-    placeholder?: string
+    // on the same day, settles whether a typed 3 means morning or afternoon
+    after?: Dayjs | null
+    onChange: (at: Dayjs) => void
+    isInvalid?: boolean
     disabled?: boolean
-    className?: string
 }
 
 export default function TimeField(props: Props) {
-    const { label, value, initial, options = EVERY_QUARTER_HOUR, after, onChange } = props
-    const { placeholder, disabled, className } = props
+    const { label, value, initial, after, onChange, isInvalid, disabled } = props
+    const current = value ?? initial
+    const day = current.startOf('day')
+    const options =
+        props.options ?? QUARTER_HOURS.map((m): TimeOption => ({ at: day.add(m, 'minute') }))
     const id = useId()
-    const field = useRef<HTMLInputElement>(null)
-    const menu = useRef<HTMLDivElement>(null)
-    const [open, setOpen] = useState(false)
+    const { anchor, menu, open, setOpen } = useAnchoredMenu<HTMLInputElement>()
     const [draft, setDraft] = useState<string | null>(null)
     const [active, setActive] = useState(0)
     // a finger gets the list first, and the keyboard only on a second tap
     const [keyboard, setKeyboard] = useState(true)
     const switching = useRef(false)
-    const close = useCallback(() => setOpen(false), [])
-    useAnchoredMenu({ open, anchor: field, menu, onClose: close })
 
-    const nearest = (minutes: number) => {
-        const gaps = options.map((o) => Math.abs((o.minutes % DAY) - minutes))
+    const isChosen = (at: Dayjs) => !!value?.isSame(at, 'minute')
+    const typed = (text: string) => {
+        const minutes = parseTime(text, after?.isSame(day, 'day') ? minutesOf(after) : undefined)
+        return minutes == null ? null : day.add(minutes, 'minute')
+    }
+    const nearest = (at: Dayjs) => {
+        const exact = options.findIndex((o) => o.at.isSame(at, 'minute'))
+        if (exact >= 0) return exact
+        const gaps = options.map((o) => Math.abs(minutesOf(o.at) - minutesOf(at)))
         return gaps.indexOf(Math.min(...gaps))
     }
     const show = () => {
-        setActive(nearest(value ?? initial))
+        setActive(nearest(current))
         setOpen(true)
     }
-    const choose = (minutes: number | null | undefined, listed = false) => {
+    const choose = (at: Dayjs | null | undefined) => {
         setDraft(null)
         setOpen(false)
-        if (minutes != null && (listed || minutes !== value)) onChange(minutes, listed)
+        if (at && !isChosen(at)) onChange(at)
     }
 
     useEffect(() => {
@@ -63,7 +65,7 @@ export default function TimeField(props: Props) {
         const row = el?.children[active]
         if (!open || !el || !(row instanceof HTMLElement)) return
         el.scrollTop = row.offsetTop - (el.clientHeight - row.offsetHeight) / 2
-    }, [open, active])
+    }, [open, active, menu])
 
     const onKeyDown = (e: KeyboardEvent) => {
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -75,8 +77,8 @@ export default function TimeField(props: Props) {
         } else if (e.key === 'Enter') {
             // otherwise it would submit the form around it
             e.preventDefault()
-            if (draft != null) choose(parseTime(draft, after))
-            else if (open) choose(options[active]?.minutes, true)
+            if (draft != null) choose(typed(draft))
+            else if (open) choose(options[active]?.at)
             else show()
         } else if (e.key === 'Escape' && (open || draft != null)) {
             e.preventDefault()
@@ -88,21 +90,22 @@ export default function TimeField(props: Props) {
     return (
         <>
             <input
-                ref={field}
+                ref={anchor}
                 type='text'
                 role='combobox'
-                className={classNames('date-control time', className)}
+                className='date-control time'
                 aria-label={label}
                 aria-autocomplete='none'
                 aria-haspopup='listbox'
                 aria-expanded={open}
+                aria-invalid={isInvalid}
                 aria-controls={`${id}-menu`}
                 aria-activedescendant={open ? `${id}-${active}` : undefined}
                 autoComplete='off'
-                placeholder={placeholder}
+                placeholder={t('dateTime.time')}
                 disabled={disabled}
                 readOnly={!keyboard}
-                value={draft ?? (value == null ? '' : formatMinutes(value))}
+                value={draft ?? value?.format('h:mma') ?? ''}
                 onPointerDown={(e) => {
                     if (document.activeElement !== e.currentTarget)
                         flushSync(() => setKeyboard(e.pointerType === 'mouse'))
@@ -122,13 +125,13 @@ export default function TimeField(props: Props) {
                 onChange={(e) => {
                     setDraft(e.target.value)
                     setOpen(true)
-                    const typed = parseTime(e.target.value, after)
-                    if (typed != null) setActive(nearest(typed))
+                    const at = typed(e.target.value)
+                    if (at) setActive(nearest(at))
                 }}
                 onKeyDown={onKeyDown}
                 onBlur={(e) => {
                     if (switching.current) e.stopPropagation()
-                    else choose(draft == null ? null : parseTime(draft, after))
+                    else choose(draft == null ? null : typed(draft))
                 }}
             />
             {open && (
@@ -144,16 +147,16 @@ export default function TimeField(props: Props) {
                 >
                     {options.map((option, index) => (
                         <button
-                            key={option.minutes}
+                            key={option.at.valueOf()}
                             id={`${id}-${index}`}
                             type='button'
                             role='option'
                             tabIndex={-1}
-                            aria-selected={option.minutes % DAY === value}
+                            aria-selected={isChosen(option.at)}
                             className={classNames(index === active && 'active')}
-                            onClick={() => choose(option.minutes, true)}
+                            onClick={() => choose(option.at)}
                         >
-                            <span className='title'>{formatMinutes(option.minutes)}</span>
+                            <span className='title'>{option.at.format('h:mma')}</span>
                             {option.note && <span className='note'>{option.note}</span>}
                         </button>
                     ))}

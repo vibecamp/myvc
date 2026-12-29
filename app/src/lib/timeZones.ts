@@ -1,4 +1,4 @@
-import dayjs, { type Dayjs } from './dayjs'
+import type { Dayjs } from './dayjs'
 
 const formats = new Map<string, Intl.DateTimeFormat>()
 
@@ -68,7 +68,7 @@ const cityOf = (timeZone: string) => (timeZone.split('/').at(-1) ?? timeZone).re
 export const zoneTitle = (instant: Dayjs, timeZone: string) =>
     zoneName(instant, timeZone, 'longGeneric')
 
-export function timeZoneOptions(wallClock: Dayjs, first: readonly string[]) {
+export function timeZoneOptions(wallClock: Dayjs, first: readonly (string | undefined)[]) {
     const rest = [...Intl.supportedValuesOf('timeZone'), 'UTC'].sort((a, b) =>
         cityOf(a).localeCompare(cityOf(b)),
     )
@@ -77,13 +77,4 @@ export function timeZoneOptions(wallClock: Dayjs, first: readonly string[]) {
         const names = [zoneTitle(instant, id), zoneAbbreviation(instant, id)]
         return { id, title: cityOf(id), subtitle: [...new Set(names)].join(', ') }
     })
-}
-
-const dates = new Map<string, Dayjs>()
-
-export function startOfDate(date: string, timeZone: string, plusDays = 0) {
-    const key = `${date} ${plusDays} ${timeZone}`
-    const start = dates.get(key) ?? fromWallClock(dayjs.utc(date).add(plusDays, 'day'), timeZone)
-    dates.set(key, start)
-    return start
 }

@@ -29,12 +29,8 @@ export type Product = {
     description: string
     price_in_cents: number
     is_attendance_ticket: boolean
-    sale_enabled: boolean
-    hidden_from_ui: boolean
     required_application_form_id: string | null
     max_per_account: number | null
-    available_from: string | null
-    available_to: string | null
     max_per_ticket: number | null
     cap_group: string | null
     sort_order: number
@@ -113,7 +109,6 @@ export function quoteCart(
         purchase_type_id: string
         existing_addons: { purchase_type_id: string; quantity: number }[]
     },
-    now = new Date().toISOString(),
 ): Quote {
     const size =
         cart.kind === 'tickets'
@@ -136,10 +131,6 @@ export function quoteCart(
             p &&
                 p.festival_id === cart.festival_id &&
                 p.is_attendance_ticket === ticket &&
-                p.sale_enabled &&
-                !p.hidden_from_ui &&
-                (!p.available_from || p.available_from <= now) &&
-                (!p.available_to || now < p.available_to) &&
                 Number.isSafeInteger(p.price_in_cents) &&
                 p.price_in_cents >= 0,
         )

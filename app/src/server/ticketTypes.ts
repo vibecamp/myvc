@@ -1,4 +1,4 @@
-import { desc, eq, inArray, like, or, sql, TransactionRollbackError } from 'drizzle-orm'
+import { eq, inArray, like, or, sql, TransactionRollbackError } from 'drizzle-orm'
 import { z } from 'zod'
 import type { AdminTicketType, TicketAdminData } from '@/contract/route-types'
 import { db } from '@/db'
@@ -6,7 +6,9 @@ import * as s from '@/db/schema'
 import type { RouteResult } from '@/lib/define-route'
 import { MAX_CAP_NAME, MAX_NAME } from '@/lib/limits'
 import { productOf } from '@/lib/ticketAdmin'
+import { allFestivals } from './festivals'
 import { hasRole } from './roles'
+import { windowColumns, windowInput, windowOf } from './windows'
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 type Row = typeof s.purchase_type.$inferSelect
@@ -18,8 +20,6 @@ const publishedColumns = (published: boolean) => ({
     sale_enabled: published,
     hidden_from_ui: !published,
 })
-
-const iso = (value: string | null) => (value == null ? null : new Date(value).toISOString())
 
 // a type a discount points at can't be deleted without silently changing what that discount covers
 async function discountedIds(q: Tx | typeof db): Promise<Set<string>> {
@@ -52,15 +52,7 @@ export async function ticketAdminData(accountId: string): Promise<RouteResult<Ti
     if (!(await hasRole(accountId, 'ticket_editor'))) return [null, 403]
     const [festivals, types, sold, links, exclusions, discounted, applications] = await Promise.all(
         [
-            db
-                .select({
-                    festival_id: s.festival.festival_id,
-                    festival_name: s.festival.festival_name,
-                    start_date: s.festival.start_date,
-                    end_date: s.festival.end_date,
-                })
-                .from(s.festival)
-                .orderBy(desc(s.festival.start_date)),
+            allFestivals(),
             db
                 .select()
                 .from(s.purchase_type)
@@ -87,11 +79,22 @@ export async function ticketAdminData(accountId: string): Promise<RouteResult<Ti
         {
             festivals,
             types: types.map(
-                ({ low_income_only: _, sale_enabled, hidden_from_ui, ...t }): AdminTicketType => ({
-                    ...t,
-                    published: isPublished({ sale_enabled, hidden_from_ui }),
-                    available_from: iso(t.available_from),
-                    available_to: iso(t.available_to),
+                (t): AdminTicketType => ({
+                    purchase_type_id: t.purchase_type_id,
+                    festival_id: t.festival_id,
+                    is_attendance_ticket: t.is_attendance_ticket,
+                    description: t.description,
+                    price_in_cents: t.price_in_cents,
+                    max_available: t.max_available,
+                    cap_group: t.cap_group,
+                    window: windowOf(t),
+                    published: isPublished(t),
+                    sort_order: t.sort_order,
+                    details: t.details,
+                    additional_info: t.additional_info,
+                    max_per_ticket: t.max_per_ticket,
+                    max_per_account: t.max_per_account,
+                    required_application_form_id: t.required_application_form_id,
                     sold: soldOf(t.purchase_type_id),
                     removable:
                         soldOf(t.purchase_type_id) === 0 && !discounted.has(t.purchase_type_id),
@@ -175,13 +178,8 @@ const optionalText = z
     .max(10_000)
     .nullable()
     .transform((v) => v?.trim() || null)
-const when = z.iso.datetime({ offset: true }).nullable()
 const restrictionsInput = z.strictObject({
-    window: z
-        .strictObject({ from: when, to: when })
-        .refine((w) => w.from != null || w.to != null)
-        .refine((w) => w.from == null || w.to == null || Date.parse(w.from) < Date.parse(w.to))
-        .nullable(),
+    window: windowInput,
     approval: z.strictObject({ application_id: z.uuid() }).nullable(),
     per_account: z.strictObject({ max: z.number().int().min(1).max(1000) }).nullable(),
     capped: z
@@ -203,8 +201,7 @@ async function restrictionColumns(tx: Tx, festivalId: string, r: RestrictionsInp
         if (form?.festival_id !== festivalId) return null
     }
     return {
-        available_from: r.window?.from ?? null,
-        available_to: r.window?.to ?? null,
+        ...windowColumns(r.window),
         required_application_form_id: r.approval?.application_id ?? null,
     }
 }
@@ -373,10 +370,7 @@ function addonState(
         details: first.details,
         additional_info: first.additional_info,
         restrictions: {
-            window:
-                first.available_from || first.available_to
-                    ? { from: iso(first.available_from), to: iso(first.available_to) }
-                    : null,
+            window: windowOf(first),
             approval: first.required_application_form_id
                 ? { application_id: first.required_application_form_id }
                 : null,

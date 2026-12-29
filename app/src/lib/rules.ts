@@ -1,19 +1,29 @@
 import dayjs, { type Dayjs } from './dayjs'
-import { startOfDate } from './timeZones'
+import { fromWallClock } from './timeZones'
 
 type FestivalDates = { start_date: string; end_date: string; time_zone: string }
 
-export function festivalOf<F extends FestivalDates>(
-    eventStart: string | Dayjs,
-    festivals: readonly F[] | undefined,
-): F | undefined {
-    const start = dayjs.utc(eventStart)
-    return festivals?.find(
-        (f) =>
-            !start.isBefore(startOfDate(f.start_date, f.time_zone, -1)) &&
-            start.isBefore(startOfDate(f.end_date, f.time_zone, 2)),
+const dates = new Map<string, Dayjs>()
+
+function startOfDate(date: string, timeZone: string, plusDays: number) {
+    const key = `${date} ${plusDays} ${timeZone}`
+    const start = dates.get(key) ?? fromWallClock(dayjs.utc(date).add(plusDays, 'day'), timeZone)
+    dates.set(key, start)
+    return start
+}
+
+export function isDuring(festival: FestivalDates, moment: string | Dayjs) {
+    const at = dayjs.utc(moment)
+    return (
+        !at.isBefore(startOfDate(festival.start_date, festival.time_zone, -1)) &&
+        at.isBefore(startOfDate(festival.end_date, festival.time_zone, 2))
     )
 }
+
+export const festivalOf = <F extends FestivalDates>(
+    eventStart: string | Dayjs,
+    festivals: readonly F[] | undefined,
+) => festivals?.find((f) => isDuring(f, eventStart))
 
 export const upcomingFestival = <F extends FestivalDates>(festivals: readonly F[] | undefined) =>
     festivals?.find((f) => startOfDate(f.end_date, f.time_zone, 1).isAfter(dayjs()))

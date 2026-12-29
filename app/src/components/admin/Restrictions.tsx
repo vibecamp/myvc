@@ -3,17 +3,18 @@
 import type { ReactNode } from 'react'
 import type { AdminTicketType, Restrictions, TicketAdminData } from '@/contract/route-types'
 import { t } from '@/copy/t'
+import { emptyPeriod, inOrder, type Period } from '@/lib/period'
 import { addonProducts, productOf, supplyCaps } from '@/lib/ticketAdmin'
 import Checkbox from '../core/Checkbox'
-import DateTimeField from '../core/DateTimeField'
 import Input from '../core/Input'
+import PeriodField from '../core/PeriodField'
 import Select from '../core/Select'
 import CapChoice, { type CapDraft } from './CapChoice'
 import { MAX_PER_PERSON, MAX_SUPPLY, Section, type Validation, wholeNumber } from './form'
 
 // every restriction keeps its fields while switched off, so switching it back on loses nothing
 export type RestrictionDraft = {
-    window: { on: boolean; from: string | null; to: string | null }
+    window: { on: boolean; period: Period }
     approval: { on: boolean; id: string }
     perPerson: { on: boolean; max: string }
     cap: { on: boolean } & CapDraft
@@ -22,6 +23,9 @@ export type RestrictionDraft = {
 
 const sameFestival = (type: AdminTicketType, data: TicketAdminData) =>
     data.types.filter((x) => x.festival_id === type.festival_id)
+
+const zoneOf = (type: AdminTicketType, data: TicketAdminData) =>
+    data.festivals.find((f) => f.festival_id === type.festival_id)?.time_zone ?? ''
 
 // each add-on goes by its first price row
 function excludedBy(type: AdminTicketType, data: TicketAdminData): string[] {
@@ -43,9 +47,8 @@ export function restrictionDraft(type: AdminTicketType, data: TicketAdminData): 
     const excludes = excludedBy(type, data)
     return {
         window: {
-            on: !!(type.available_from || type.available_to),
-            from: type.available_from,
-            to: type.available_to,
+            on: type.window != null,
+            period: type.window ?? emptyPeriod(zoneOf(type, data)),
         },
         approval: {
             on: type.required_application_form_id != null,
@@ -65,15 +68,15 @@ export function restrictionDraft(type: AdminTicketType, data: TicketAdminData): 
 // what saving would send, so fields left behind by a switched-off restriction don't count as changes
 export const restrictionKey = ({ window, approval, perPerson, cap, excludes }: RestrictionDraft) =>
     JSON.stringify([
-        window.on && [window.from, window.to],
+        window.on && window.period,
         approval.on && approval.id,
         perPerson.on && perPerson.max,
         cap.on && (cap.shared ? ['shared', cap.supply] : ['own', cap.max]),
         excludes.on && [...excludes.ids].sort(),
     ])
 
-const windowBad = ({ from, to }: RestrictionDraft['window']) =>
-    !(from || to) || (!!from && !!to && Date.parse(from) >= Date.parse(to))
+const windowBad = ({ period }: RestrictionDraft['window']) =>
+    !(period.start || period.end) || !inOrder(period)
 
 // null while anything switched on is still incomplete
 export function restrictionsOf(draft: RestrictionDraft): Restrictions | null {
@@ -88,7 +91,7 @@ export function restrictionsOf(draft: RestrictionDraft): Restrictions | null {
         (excludes.on && excludes.ids.length === 0)
     if (incomplete) return null
     return {
-        window: window.on ? { from: window.from, to: window.to } : null,
+        window: window.on ? window.period : null,
         approval: approval.on ? { application_id: approval.id } : null,
         per_account: perPerson.on && perAccount != null ? { max: perAccount } : null,
         capped: !cap.on
@@ -153,22 +156,15 @@ export function RestrictionsSection(props: {
                     on={window.on}
                     onToggle={(on) => set({ window: { ...window, on } })}
                 >
-                    <div className='window-fields'>
-                        <DateTimeField
-                            label={t('admin.opens')}
-                            value={window.from}
-                            onChange={(from) => set({ window: { ...window, from } })}
-                            onBlur={v.blur('window')}
-                        />
-                        <DateTimeField
-                            label={t('admin.closes')}
-                            value={window.to}
-                            min={window.from}
-                            onChange={(to) => set({ window: { ...window, to } })}
-                            onBlur={v.blur('window')}
-                            error={v.error('window', windowBad(window))}
-                        />
-                    </div>
+                    <PeriodField
+                        label={t('restriction.onSale')}
+                        openEnded
+                        value={window.period}
+                        suggestedZone={zoneOf(type, data)}
+                        onChange={(period) => set({ window: { on: true, period } })}
+                        onBlur={v.blur('window')}
+                        error={v.error('window', windowBad(window))}
+                    />
                 </Restriction>
 
                 <Restriction

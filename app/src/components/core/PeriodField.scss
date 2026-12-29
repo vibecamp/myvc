@@ -1,4 +1,6 @@
-.date-time-field {
+@use '../../styles/control' as *;
+
+.period-field {
     min-width: 0;
 
     > .label {
@@ -13,95 +15,76 @@
     }
 }
 
-.date-time-row,
-.date-time-range {
+.date-time,
+.period {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2);
+    gap: 6px;
+}
+
+.period {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
 
     > .to {
         color: var(--color-tertiary);
     }
-}
-
-.date-time-range {
-    column-gap: 6px;
 
     > .time-zone {
         flex: 1 0 auto;
         width: auto;
-        gap: var(--space-1);
-        font-weight: 300;
     }
 }
 
+.select-trigger.time-zone {
+    gap: var(--space-1);
+    padding-inline: 10px;
+    font-weight: 300;
+}
+
 @media (max-width: 640px) {
-    .date-time-range {
+    .date-time > .date-control:not(.time) {
+        flex: 1;
+    }
+
+    .period {
         display: grid;
-        grid-template-columns: 1fr 5.75rem auto;
+        grid-template-columns: 1fr auto;
 
-        > .date-control {
-            width: 100%;
-        }
-
-        > .end-date {
-            grid-area: 2 / 1;
-        }
-
-        > .end-time {
-            grid-area: 2 / 2;
+        > .date-time {
+            grid-column: 1;
         }
 
         > .time-zone {
-            grid-area: 3 / 1 / auto / -1;
+            grid-column: 1 / -1;
         }
+    }
+}
+
+@media (max-width: 360px) {
+    .date-time,
+    .period {
+        column-gap: 4px;
     }
 }
 
 .date-control {
-    appearance: none;
-    min-height: var(--touch);
-    padding: 10px 12px;
-    border: var(--controls-border);
-    border-radius: var(--radius-s);
-    background: var(--color-background-1);
-    color: var(--color-primary);
-    font: inherit;
-    font-size: 16px;
+    @include control;
+
+    // the widest date, so a field keeps its size once it's filled in
+    width: 7.375rem;
+    padding: 10px;
     font-weight: 300;
-    line-height: 1.4;
-    text-align: left;
     white-space: nowrap;
-    cursor: pointer;
-    transition:
-        border-color 0.12s ease-out,
-        box-shadow 0.12s ease-out;
 
     &.time {
-        width: 5.75rem;
+        width: 5.25rem;
     }
 
     &.empty,
     &::placeholder {
         color: var(--color-placeholder);
         opacity: 1;
-    }
-
-    &:hover:not(:disabled) {
-        border-color: var(--color-border-strong);
-    }
-
-    &:is(:focus-visible, [aria-expanded='true']) {
-        outline: none;
-        border-color: var(--color-accent-1);
-        box-shadow: var(--focus-ring);
-    }
-
-    &:disabled {
-        opacity: 0.7;
-        background: var(--color-background-3);
-        cursor: default;
     }
 }
 

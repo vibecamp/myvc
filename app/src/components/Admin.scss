@@ -135,12 +135,6 @@
     gap: inherit;
 }
 
-.window-fields {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: var(--space-3);
-}
-
 .response-page {
     gap: var(--space-5);
     padding-bottom: var(--space-3);
@@ -198,7 +192,7 @@
     }
 
     // every field in a card labels itself the same way, whatever kind of control it is
-    :is(.row-select, .date-time-field) > .label {
+    .row-select > .label {
         margin-bottom: 6px;
         font-size: 13px;
         font-weight: 500;
@@ -552,6 +546,13 @@
     .muted {
         margin: var(--space-1) 0 0;
         font-size: 14px;
+    }
+
+    // a date and time don't fit beside the indent
+    @media (max-width: 360px) {
+        > .period-field {
+            margin-left: calc(-1 * (var(--checkbox-size) + 10px));
+        }
     }
 }
 

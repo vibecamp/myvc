@@ -24,4 +24,30 @@ ALTER TABLE event
     ALTER COLUMN start_datetime TYPE timestamptz USING start_datetime AT TIME ZONE time_zone,
     ALTER COLUMN end_datetime TYPE timestamptz USING end_datetime AT TIME ZONE time_zone;
 --> statement-breakpoint
+-- a sales window and an application window are the same thing, so they get the same columns
+ALTER TABLE purchase_type RENAME COLUMN available_from TO opens_at;
+--> statement-breakpoint
+ALTER TABLE purchase_type RENAME COLUMN available_to TO closes_at;
+--> statement-breakpoint
+ALTER TABLE purchase_type ADD COLUMN time_zone text;
+--> statement-breakpoint
+ALTER TABLE application_form ADD COLUMN time_zone text;
+--> statement-breakpoint
+UPDATE purchase_type SET time_zone = festival_site.time_zone
+FROM festival JOIN festival_site USING (festival_site_id)
+WHERE festival.festival_id = purchase_type.festival_id AND num_nonnulls(opens_at, closes_at) > 0;
+--> statement-breakpoint
+UPDATE application_form SET time_zone = festival_site.time_zone
+FROM festival JOIN festival_site USING (festival_site_id)
+WHERE festival.festival_id = application_form.festival_id AND num_nonnulls(opens_at, closes_at) > 0;
+--> statement-breakpoint
+ALTER TABLE purchase_type
+    ADD CONSTRAINT purchase_type_window_check CHECK (opens_at < closes_at),
+    ADD CONSTRAINT purchase_type_time_zone_check
+        CHECK ((time_zone IS NOT NULL) = (opens_at IS NOT NULL OR closes_at IS NOT NULL));
+--> statement-breakpoint
+ALTER TABLE application_form
+    ADD CONSTRAINT application_form_time_zone_check
+        CHECK ((time_zone IS NOT NULL) = (opens_at IS NOT NULL OR closes_at IS NOT NULL));
+--> statement-breakpoint
 ALTER TABLE account ADD COLUMN address text CHECK (btrim(address) <> '');

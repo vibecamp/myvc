@@ -18,6 +18,6 @@ it('saves an address and removes it again', async () => {
     expect(await saved()).toBeNull()
     expect(await updateAddress(id, ' 1 Main St\nTown ')).toBe(200)
     expect(await saved()).toBe('1 Main St\nTown')
-    expect(await updateAddress(id, null)).toBe(200)
+    expect(await updateAddress(id, '')).toBe(200)
     expect(await saved()).toBeNull()
 })

@@ -498,6 +498,7 @@ export const application_form = pgTable("application_form", {
 	opens_at: timestamp({ withTimezone: true, mode: 'string' }),
 	closes_at: timestamp({ withTimezone: true, mode: 'string' }),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	time_zone: text(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.festival_id],
@@ -506,6 +507,7 @@ export const application_form = pgTable("application_form", {
 		}),
 	check("application_form_title_check", sql`btrim(title) <> ''::text`),
 	check("application_form_check", sql`(opens_at IS NULL) OR (closes_at IS NULL) OR (opens_at < closes_at)`),
+	check("application_form_time_zone_check", sql`(time_zone IS NOT NULL) = ((opens_at IS NOT NULL) OR (closes_at IS NOT NULL))`),
 ]);
 
 export const purchase_type = pgTable("purchase_type", {
@@ -515,8 +517,8 @@ export const purchase_type = pgTable("purchase_type", {
 	description: text().notNull(),
 	festival_id: uuid().notNull(),
 	is_attendance_ticket: boolean().default(false).notNull(),
-	available_from: timestamp({ withTimezone: true, mode: 'string' }),
-	available_to: timestamp({ withTimezone: true, mode: 'string' }),
+	opens_at: timestamp({ withTimezone: true, mode: 'string' }),
+	closes_at: timestamp({ withTimezone: true, mode: 'string' }),
 	hidden_from_ui: boolean().default(false).notNull(),
 	low_income_only: boolean().default(false).notNull(),
 	sort_order: integer().default(0).notNull(),
@@ -527,6 +529,7 @@ export const purchase_type = pgTable("purchase_type", {
 	cap_group: text(),
 	required_application_form_id: uuid(),
 	max_per_account: integer(),
+	time_zone: text(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.festival_id],
@@ -540,6 +543,8 @@ export const purchase_type = pgTable("purchase_type", {
 		}),
 	check("product_addon_cap", sql`(max_per_ticket IS NULL) OR (max_per_ticket > 0)`),
 	check("purchase_type_max_per_account_check", sql`(max_per_account IS NULL) OR (max_per_account > 0)`),
+	check("purchase_type_window_check", sql`opens_at < closes_at`),
+	check("purchase_type_time_zone_check", sql`(time_zone IS NOT NULL) = ((opens_at IS NOT NULL) OR (closes_at IS NOT NULL))`),
 ]);
 
 export const location_category = pgTable("location_category", {

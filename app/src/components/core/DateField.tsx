@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useRef, useState } from 'react'
+import { t } from '@/copy/t'
 import useAnchoredMenu from '@/hooks/useAnchoredMenu'
 import type { Dayjs } from '@/lib/dayjs'
 import { classNames } from '@/lib/ui'
@@ -13,38 +13,31 @@ type Props = {
     min?: Dayjs | null
     onChange: (day: Dayjs) => void
     onClear?: () => void
-    placeholder?: string
     disabled?: boolean
-    className?: string
 }
 
 export default function DateField(props: Props) {
-    const { label, value, initial, min, onChange, onClear, placeholder, disabled, className } =
-        props
-    const trigger = useRef<HTMLButtonElement>(null)
-    const menu = useRef<HTMLDivElement>(null)
-    const [open, setOpen] = useState(false)
-    const close = useCallback(() => setOpen(false), [])
-    useAnchoredMenu({ open, anchor: trigger, menu, onClose: close })
+    const { label, value, initial, min, onChange, onClear, disabled } = props
+    const { anchor, menu, open, setOpen } = useAnchoredMenu<HTMLButtonElement>()
 
     const finish = () => {
         setOpen(false)
-        trigger.current?.focus()
+        anchor.current?.focus()
     }
 
     return (
         <>
             <button
-                ref={trigger}
+                ref={anchor}
                 type='button'
-                className={classNames('date-control', !value && 'empty', className)}
+                className={classNames('date-control', !value && 'empty')}
                 aria-label={classNames(label, value?.format('MMMM D, YYYY'))}
                 aria-haspopup='dialog'
                 aria-expanded={open}
                 disabled={disabled}
                 onClick={() => setOpen(!open)}
             >
-                {value ? value.format('MMM D, YYYY') : placeholder}
+                {value ? value.format('MMM D, YYYY') : t('dateTime.date')}
             </button>
             {open && (
                 <div
@@ -62,7 +55,8 @@ export default function DateField(props: Props) {
                     }}
                     onBlur={(e) => {
                         const to = e.relatedTarget
-                        if (to && !e.currentTarget.contains(to) && to !== trigger.current) close()
+                        if (to && !e.currentTarget.contains(to) && to !== anchor.current)
+                            setOpen(false)
                     }}
                 >
                     <Calendar
@@ -71,7 +65,7 @@ export default function DateField(props: Props) {
                         min={min}
                         onChange={(day) => {
                             finish()
-                            onChange(day)
+                            if (!value?.isSame(day, 'day')) onChange(day)
                         }}
                         onClear={
                             onClear &&

@@ -1,13 +1,13 @@
 import { isDeepStrictEqual } from 'node:util'
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type {
     AdminApplication,
-    AdminFestival,
     ApplicationFormView,
     ApplicationResponse,
     ApplicationStatus,
+    Festival,
     MyApplication,
 } from '@/contract/route-types'
 import { db } from '@/db'
@@ -15,17 +15,15 @@ import * as s from '@/db/schema'
 import dayjs from '@/lib/dayjs'
 import type { RouteResult } from '@/lib/define-route'
 import { MAX_ANSWER, MAX_NAME } from '@/lib/limits'
+import { phaseOf } from '@/lib/period'
+import { allFestivals } from './festivals'
 import { hasRole } from './roles'
+import { windowColumns, windowInput, windowOf } from './windows'
 
 type Form = typeof s.application_form.$inferSelect
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
-const iso = (timestamp: string | null) => (timestamp ? new Date(timestamp).toISOString() : null)
-
-const isOpen = (f: Pick<Form, 'published' | 'opens_at' | 'closes_at'>, now = Date.now()) =>
-    f.published &&
-    (f.opens_at == null || Date.parse(f.opens_at) <= now) &&
-    (f.closes_at == null || now < Date.parse(f.closes_at))
+const isOpen = (form: Form) => form.published && phaseOf(windowOf(form)) === 'open'
 
 async function primaryAttendee(accountId: string) {
     const [attendee] = await db
@@ -206,8 +204,7 @@ async function adminView(forms: Form[]): Promise<AdminApplication[]> {
             title: form.title,
             description: form.description,
             questions: form.questions,
-            opens_at: iso(form.opens_at),
-            closes_at: iso(form.closes_at),
+            window: windowOf(form),
             published: form.published,
             pending: own.filter((r) => r.status === 'pending').length,
             answered: own.length > 0,
@@ -218,18 +215,10 @@ async function adminView(forms: Form[]): Promise<AdminApplication[]> {
 
 export async function applicationsOverview(
     viewerId: string,
-): Promise<RouteResult<{ festivals: AdminFestival[]; applications: AdminApplication[] }>> {
+): Promise<RouteResult<{ festivals: Festival[]; applications: AdminApplication[] }>> {
     if (!(await hasRole(viewerId, 'application_editor'))) return [null, 403]
     const [festivals, forms] = await Promise.all([
-        db
-            .select({
-                festival_id: s.festival.festival_id,
-                festival_name: s.festival.festival_name,
-                start_date: s.festival.start_date,
-                end_date: s.festival.end_date,
-            })
-            .from(s.festival)
-            .orderBy(desc(s.festival.start_date)),
+        allFestivals(),
         db.select().from(s.application_form).orderBy(s.application_form.created_at),
     ])
     return [{ festivals, applications: await adminView(forms) }, 200]
@@ -251,24 +240,21 @@ export async function createApplication(
     return created ? [{ application_id: created.id }, 200] : [null, 500]
 }
 
-const saveInput = z
-    .strictObject({
-        application_id: z.uuid(),
-        title: z.string().trim().min(1).max(MAX_NAME),
-        description: z
-            .string()
-            .max(10_000)
-            .nullable()
-            .transform((v) => v?.trim() || null),
-        opens_at: z.iso.datetime({ offset: true }).nullable(),
-        closes_at: z.iso.datetime({ offset: true }).nullable(),
-        questions: z
-            .array(z.string().trim().min(1).max(2000))
-            .min(1)
-            .max(50)
-            .refine((v) => new Set(v).size === v.length),
-    })
-    .refine((v) => !v.opens_at || !v.closes_at || Date.parse(v.opens_at) < Date.parse(v.closes_at))
+const saveInput = z.strictObject({
+    application_id: z.uuid(),
+    title: z.string().trim().min(1).max(MAX_NAME),
+    description: z
+        .string()
+        .max(10_000)
+        .nullable()
+        .transform((v) => v?.trim() || null),
+    window: windowInput,
+    questions: z
+        .array(z.string().trim().min(1).max(2000))
+        .min(1)
+        .max(50)
+        .refine((v) => new Set(v).size === v.length),
+})
 
 export async function saveApplication(
     viewerId: string,
@@ -277,7 +263,7 @@ export async function saveApplication(
     if (!(await hasRole(viewerId, 'application_editor'))) return [null, 403]
     const parsed = saveInput.safeParse(input)
     if (!parsed.success) return [null, 400]
-    const { application_id, ...fields } = parsed.data
+    const { application_id, window, ...fields } = parsed.data
     return db.transaction(async (tx) => {
         const form = await lockForm(tx, application_id, 'update')
         if (!form) return [null, 404] as const
@@ -285,7 +271,7 @@ export async function saveApplication(
         if (reworded && (await countResponses(tx, application_id)) > 0) return [null, 409] as const
         await tx
             .update(s.application_form)
-            .set(fields)
+            .set({ ...fields, ...windowColumns(window) })
             .where(eq(s.application_form.application_form_id, application_id))
         return [null, 200] as const
     })

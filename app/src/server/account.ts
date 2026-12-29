@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm'
+import { z } from 'zod'
 import type { FullAccountInfo } from '@/contract/misc'
 import type { Routes } from '@/contract/route-types'
 import { db, transaction } from '@/db'
@@ -119,21 +120,37 @@ export async function getFullAccountInfo(
     ]
 }
 
+async function hasPassword(account_id: AccountId, password: string) {
+    const account = (
+        await db.select().from(s.account).where(eq(s.account.account_id, account_id))
+    )[0]
+    return account != null && authenticatePassword(account, password)
+}
+
 export async function updateEmail(
     account_id: AccountId,
-    raw_email_address: string,
+    body: Routes['/account/update-email']['body'],
 ): Promise<Status> {
-    const email_address = raw_email_address.toLowerCase()
+    const email_address = body.email_address.toLowerCase()
     if (getEmailValidationError(email_address)) {
         return 400
+    }
+    if (!(await hasPassword(account_id, body.current_password))) {
+        return 403
     }
     await db.update(s.account).set({ email_address }).where(eq(s.account.account_id, account_id))
     return 200
 }
 
-export async function updatePassword(account_id: AccountId, password: string): Promise<Status> {
+export async function updatePassword(
+    account_id: AccountId,
+    { current_password, password }: Routes['/account/update-password']['body'],
+): Promise<Status> {
     if (getPasswordValidationError(password)) {
         return 400
+    }
+    if (!(await hasPassword(account_id, current_password))) {
+        return 403
     }
     const { password_hash, password_salt } = await hashAndSaltPassword(password)
     await db
@@ -143,14 +160,10 @@ export async function updatePassword(account_id: AccountId, password: string): P
     return 200
 }
 
-export async function updateAddress(
-    account_id: AccountId,
-    raw_address: string | null,
-): Promise<Status> {
-    const address = raw_address?.trim() || null
-    if (address != null && address.length > MAX_ADDRESS) {
-        return 400
-    }
+export async function updateAddress(account_id: AccountId, input: unknown): Promise<Status> {
+    const parsed = z.string().trim().max(MAX_ADDRESS).safeParse(input)
+    if (!parsed.success) return 400
+    const address = parsed.data || null
     await db.update(s.account).set({ address }).where(eq(s.account.account_id, account_id))
     return 200
 }

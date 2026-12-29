@@ -1,22 +1,19 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 const GAP = 4
 const EDGE = 8
 
-// opens a popover="manual" element against its anchor, flipped and nudged to stay on screen
-export default function useAnchoredMenu(props: {
-    open: boolean
-    anchor: RefObject<HTMLElement | null>
-    menu: RefObject<HTMLElement | null>
-    onClose: () => void
+// a popover="manual" element that opens against its anchor, flipped and nudged to stay on screen
+export default function useAnchoredMenu<Anchor extends HTMLElement>({
+    matchWidth,
+    inset = 0,
+}: {
     matchWidth?: boolean
     inset?: number
-}) {
-    const { open, anchor, menu, onClose, matchWidth, inset = 0 } = props
-    const close = useRef(onClose)
-    useEffect(() => {
-        close.current = onClose
-    })
+} = {}) {
+    const anchor = useRef<Anchor>(null)
+    const menu = useRef<HTMLDivElement>(null)
+    const [open, setOpen] = useState(false)
 
     useLayoutEffect(() => {
         const el = menu.current
@@ -38,7 +35,7 @@ export default function useAnchoredMenu(props: {
         place()
         const onPress = (e: PointerEvent) => {
             const pressed = e.target as Node
-            if (!el.contains(pressed) && !target.contains(pressed)) close.current()
+            if (!el.contains(pressed) && !target.contains(pressed)) setOpen(false)
         }
         // picking several grows the field, which moves the menu under it
         const resized = new ResizeObserver(place)
@@ -52,5 +49,7 @@ export default function useAnchoredMenu(props: {
             window.removeEventListener('resize', place)
             document.removeEventListener('pointerdown', onPress)
         }
-    }, [open, anchor, menu, matchWidth, inset])
+    }, [open, matchWidth, inset])
+
+    return { anchor, menu, open, setOpen }
 }

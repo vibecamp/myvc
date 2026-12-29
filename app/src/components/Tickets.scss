@@ -412,28 +412,17 @@
         font-size: 18px;
     }
 
-    .small {
-        margin-top: var(--space-2);
-    }
-
     & + section {
         padding-top: var(--space-5);
         border-top: var(--controls-border);
     }
 }
 
-.credential-row {
-    display: flex;
-    align-items: flex-end;
-    gap: var(--space-2);
-
-    > .input {
-        flex: 1;
-        min-width: 0;
-
-        input {
-            text-overflow: ellipsis;
-        }
+.settings-page .list-row {
+    > .row-text > .muted {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
     }
 
     > .button {
@@ -441,6 +430,11 @@
         width: auto;
         align-self: auto;
     }
+}
+
+.settings-page .address-row {
+    flex-direction: column;
+    align-items: stretch;
 }
 
 .auth-notice {
