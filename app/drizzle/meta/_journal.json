@@ -71,6 +71,13 @@
       "when": 1798500000000,
       "tag": "0009_time_zones_and_address",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798620000000,
+      "tag": "0010_application_emails",
+      "breakpoints": true
     }
   ]
 }

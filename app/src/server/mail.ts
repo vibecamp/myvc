@@ -123,6 +123,27 @@ export const passwordResetEmail = (
     }
 }
 
+export const decisionEmail = (
+    account: Pick<Tables['account'], 'email_address'>,
+    name: string,
+    title: string,
+    status: 'approved' | 'declined',
+): Email => {
+    const application = /\bapplications?\b/i.test(title)
+        ? title
+        : fill(t('email.applicationName'), { title })
+    const paragraphs = fill(t(`email.${status}.body`), { name, application }).split('\n\n')
+    return {
+        to: account.email_address,
+        subject: fill(t(`email.${status}.subject`), { application }),
+        html: withContainer(`
+            <div class="container">
+                ${paragraphs.map((p) => `<p>${escapeHtml(p).replaceAll('\n', '<br>')}</p>`).join('')}
+            </div>
+        `),
+    }
+}
+
 const withContainer = (content: string) => `
 <!DOCTYPE html>
 <html lang="en">

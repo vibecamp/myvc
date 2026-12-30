@@ -208,7 +208,11 @@ export type Routes = {
     }
     '/applications/submit': {
         method: 'post'
-        body: { application_id: string; answers: { question: string; answer: string }[] }
+        body: {
+            application_id: string
+            answers: { question: string; answer: string }[]
+            email_decision: boolean
+        }
         response: null
     }
     '/admin/applications': {

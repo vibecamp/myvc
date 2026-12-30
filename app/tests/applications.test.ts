@@ -90,7 +90,9 @@ it('sells a restricted ticket only to approved applicants, up to its limit per a
 
     expect(await checkout()).toBe('invalid_request')
     const answers = [{ question: 'Why?', answer: 'Because' }]
-    expect(await submitApplication(buyer, { application_id: formId, answers })).toEqual([null, 200])
+    expect(
+        await submitApplication(buyer, { application_id: formId, answers, email_decision: false }),
+    ).toEqual([null, 200])
     expect(await checkout()).toBe('invalid_request')
 
     expect(await decideApplication(buyer, approval)).toEqual([null, 403])

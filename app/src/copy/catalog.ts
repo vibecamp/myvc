@@ -268,6 +268,14 @@ export const COPY = {
     'email.avNeeds.end': 'End: {end}',
     'email.avNeeds.needsHeading': 'A/V needs',
 
+    'email.approved.subject': 'Your {application} was approved',
+    'email.approved.body':
+        "{name},\n\nWe are pleased to inform you that your {application} was approved. We're looking forward to seeing you at Vibecamp!\n\nBest,\nThe Vibecamp Team",
+    'email.declined.subject': 'Your {application} was declined',
+    'email.declined.body':
+        '{name},\n\nWe regret to inform you that your {application} was declined. You are welcome to re-apply in future application cycles.\n\nBest,\nThe Vibecamp Team',
+    'email.applicationName': '{title} application',
+
     'email.passwordReset.subject': 'Vibecamp password reset',
     'email.passwordReset.body':
         "You've requested that your account password be reset. Nothing has happened yet, you can click the link below to set a new password on your my.vibe.camp account.",
@@ -379,6 +387,8 @@ export const COPY = {
     'admin.previous': 'Previous',
     'admin.next': 'Next',
     'applications.apply': 'Apply',
+    'applications.emailDecision':
+        'Send me an email notification when my application is approved or declined.',
     'applications.none': 'There are no open applications right now.',
     'applications.answerTooLong': 'Please limit your response to 5000 characters.',
     'applications.closed': "This application isn't open right now.",

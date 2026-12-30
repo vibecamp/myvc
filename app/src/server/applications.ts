@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import { z } from 'zod'
 import type {
@@ -17,6 +17,7 @@ import type { RouteResult } from '@/lib/define-route'
 import { MAX_ANSWER, MAX_NAME } from '@/lib/limits'
 import { phaseOf } from '@/lib/period'
 import { allFestivals } from './festivals'
+import { decisionEmail, sendMail } from './mail'
 import { hasRole } from './roles'
 import { windowColumns, windowInput, windowOf } from './windows'
 
@@ -149,6 +150,8 @@ const submitInput = z.strictObject({
             }),
         )
         .max(100),
+    // pages opened before this was offered don't send it
+    email_decision: z.boolean().default(false),
 })
 
 export async function submitApplication(
@@ -157,7 +160,7 @@ export async function submitApplication(
 ): Promise<RouteResult<null>> {
     const parsed = submitInput.safeParse(input)
     if (!parsed.success) return [null, 400]
-    const { application_id, answers } = parsed.data
+    const { application_id, answers, email_decision } = parsed.data
     // reviewers judge applicants by their profile, so it needs a name first
     if (!(await primaryAttendee(accountId))?.name.trim()) return [null, 409]
     return db.transaction(async (tx) => {
@@ -173,6 +176,7 @@ export async function submitApplication(
                 application_form_id: application_id,
                 account_id: accountId,
                 answers: answers.map((a) => a.answer),
+                email_decision,
             })
             .onConflictDoNothing()
             .returning({ account_id: s.application_response.account_id })
@@ -389,15 +393,42 @@ export async function decideApplication(
     const parsed = decideInput.safeParse(input)
     if (!parsed.success) return [null, 400]
     const { application_id, account_id, status } = parsed.data
-    const updated = await db
+    const response = and(
+        eq(s.application_response.application_form_id, application_id),
+        eq(s.application_response.account_id, account_id),
+    )
+    // repeating a decision changes nothing, so it doesn't send another email
+    const [decided] = await db
         .update(s.application_response)
         .set({ status, reviewed_by: viewerId })
-        .where(
-            and(
-                eq(s.application_response.application_form_id, application_id),
-                eq(s.application_response.account_id, account_id),
-            ),
-        )
-        .returning({ account_id: s.application_response.account_id })
-    return updated.length > 0 ? [null, 200] : [null, 404]
+        .where(and(response, ne(s.application_response.status, status)))
+        .returning({ email_decision: s.application_response.email_decision })
+    if (!decided) {
+        return (await db.$count(s.application_response, response)) > 0 ? [null, 200] : [null, 404]
+    }
+    if (decided.email_decision) {
+        try {
+            await notifyDecision(application_id, account_id, status)
+        } catch (error) {
+            console.error('Decision email failed', application_id, account_id, error)
+        }
+    }
+    return [null, 200]
+}
+
+async function notifyDecision(
+    applicationId: string,
+    accountId: string,
+    status: 'approved' | 'declined',
+) {
+    const [form, attendee, [account]] = await Promise.all([
+        formById(applicationId),
+        primaryAttendee(accountId),
+        db
+            .select({ email_address: s.account.email_address })
+            .from(s.account)
+            .where(eq(s.account.account_id, accountId)),
+    ])
+    if (!form || !attendee || !account) throw new Error('Missing application details')
+    await sendMail(decisionEmail(account, attendee.name, form.title, status))
 }
