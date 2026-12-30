@@ -785,6 +785,13 @@
      "primaryKey": false,
      "type": "timestamp with time zone"
     },
+    "email_decision": {
+     "default": false,
+     "name": "email_decision",
+     "notNull": true,
+     "primaryKey": false,
+     "type": "boolean"
+    },
     "reviewed_by": {
      "name": "reviewed_by",
      "notNull": false,

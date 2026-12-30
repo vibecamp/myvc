@@ -12,6 +12,7 @@ import { buyTicketsPath } from '@/lib/routes'
 import { DEFAULT_FORM_ERROR } from '@/lib/ui'
 import Button from '../core/Button'
 import ButtonLink from '../core/ButtonLink'
+import Checkbox from '../core/Checkbox'
 import ErrorMessage from '../core/ErrorMessage'
 import Icon from '../core/Icon'
 import Input from '../core/Input'
@@ -98,6 +99,10 @@ export default function ApplicationPage({ applicationId }: { applicationId: stri
     )
 }
 
+type Draft = { answers: Record<string, string>; emailDecision: boolean }
+
+const EMPTY: Draft = { answers: {}, emailDecision: false }
+
 const tooLong = (answer = '') => answer.trim().length > MAX_ANSWER
 
 function ApplicationForm(props: {
@@ -108,10 +113,9 @@ function ApplicationForm(props: {
     const store = useStore()
     // reviewers judge applicants by their profile, so it needs a name first
     const profileComplete = !!store.accountInfo.state.result?.primary_attendee?.name.trim()
-    const [draft, setDraft] = useDraft<Record<string, string>>(
-        `answers:${form.application_id}:${store.jwt}`,
-    )
-    const answers = draft ?? {}
+    const [draft, setDraft] = useDraft<Draft>(`answers:${form.application_id}:${store.jwt}`)
+    const { answers, emailDecision } = draft ?? EMPTY
+    const set = (patch: Partial<Draft>) => setDraft((prev) => ({ ...(prev ?? EMPTY), ...patch }))
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string>()
     const complete = form.questions.every((q) => answers[q]?.trim() && !tooLong(answers[q]))
@@ -125,6 +129,7 @@ function ApplicationForm(props: {
                 question,
                 answer: (answers[question] ?? '').trim(),
             })),
+            email_decision: emailDecision,
         }).then(
             (res) => res.status === 200,
             () => false,
@@ -149,11 +154,14 @@ function ApplicationForm(props: {
                     key={q}
                     label={q}
                     value={answers[q] ?? ''}
-                    onChange={(value) => setDraft((prev) => ({ ...prev, [q]: value }))}
+                    onChange={(value) => set({ answers: { ...answers, [q]: value } })}
                     multiline
                     error={tooLong(answers[q]) && t('applications.answerTooLong')}
                 />
             ))}
+            <Checkbox value={emailDecision} onChange={(on) => set({ emailDecision: on })}>
+                {t('applications.emailDecision')}
+            </Checkbox>
             <ErrorMessage error={error} />
             <Button
                 isPrimary

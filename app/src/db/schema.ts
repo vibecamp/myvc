@@ -704,6 +704,7 @@ export const application_response = pgTable("application_response", {
 	status: text().default('pending').notNull(),
 	reviewed_by: uuid(),
 	created_at: timestamp({ withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	email_decision: boolean().default(false).notNull(),
 }, (table): PgTableExtraConfigValue[] => [
 	foreignKey({
 			columns: [table.application_form_id],
